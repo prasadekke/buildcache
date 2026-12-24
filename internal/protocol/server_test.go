@@ -6,13 +6,16 @@ import (
 	"encoding/json"
 	"errors"
 	"io"
+	"sort"
 	"strings"
+	"sync"
 	"testing"
 )
 
 // fakeHandler is a Handler test double that records every call and lets
-// each test control the response.
+// each test control the response. Server calls it from several goroutines.
 type fakeHandler struct {
+	mu        sync.Mutex
 	gets      []Request
 	puts      []Request
 	putBodies [][]byte
@@ -22,7 +25,9 @@ type fakeHandler struct {
 }
 
 func (f *fakeHandler) Get(req *Request, resp *Response) error {
+	f.mu.Lock()
 	f.gets = append(f.gets, *req)
+	f.mu.Unlock()
 	if f.getFunc != nil {
 		return f.getFunc(req, resp)
 	}
@@ -31,7 +36,6 @@ func (f *fakeHandler) Get(req *Request, resp *Response) error {
 }
 
 func (f *fakeHandler) Put(req *Request, resp *Response) error {
-	f.puts = append(f.puts, *req)
 	var body []byte
 	if req.Body != nil {
 		b, err := io.ReadAll(req.Body)
@@ -40,7 +44,10 @@ func (f *fakeHandler) Put(req *Request, resp *Response) error {
 		}
 		body = b
 	}
+	f.mu.Lock()
+	f.puts = append(f.puts, *req)
 	f.putBodies = append(f.putBodies, body)
+	f.mu.Unlock()
 	if f.putFunc != nil {
 		return f.putFunc(req, resp)
 	}
@@ -91,6 +98,8 @@ func encodeLikeGoCommand(t *testing.T, req Request) []byte {
 	return buf.Bytes()
 }
 
+// decodeResponses returns every response in r, sorted by ID: Server answers
+// in whatever order requests finish.
 func decodeResponses(t *testing.T, r io.Reader) []Response {
 	t.Helper()
 	var out []Response
@@ -105,6 +114,7 @@ func decodeResponses(t *testing.T, r io.Reader) []Response {
 		}
 		out = append(out, resp)
 	}
+	sort.SliceStable(out, func(i, j int) bool { return out[i].ID < out[j].ID })
 	return out
 }
 
@@ -303,11 +313,9 @@ func TestServer_UnsupportedCommand(t *testing.T) {
 
 func TestServer_HandlerErrorDoesNotStopLoop(t *testing.T) {
 	callErr := errors.New("boom")
-	calls := 0
 	h := &fakeHandler{
 		getFunc: func(req *Request, resp *Response) error {
-			calls++
-			if calls == 1 {
+			if string(req.ActionID) == "a" {
 				return callErr
 			}
 			resp.Miss = true

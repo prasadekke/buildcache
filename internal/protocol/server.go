@@ -11,8 +11,8 @@ import (
 )
 
 // Handler implements the actual cache backend logic against parsed
-// requests. Implementations should be safe for concurrent use — see the
-// note on Server.Run about the current single-threaded dispatch loop.
+// requests. Implementations must be safe for concurrent use: Server.Run
+// calls them from several goroutines at once.
 type Handler interface {
 	// Get looks up req.ActionID and populates resp (Miss, OutputID,
 	// DiskPath, Size, Time) accordingly, or returns an error.
@@ -48,6 +48,9 @@ type Server struct {
 	in    *bufio.Reader
 	out   io.Writer
 	outMu sync.Mutex
+	// writeErr is the first error writing to out. The peer may have seen
+	// half a response, so nothing more is written after it.
+	writeErr error
 }
 
 // NewServer wires a Server to the given transport. In production, in and
@@ -63,15 +66,12 @@ func NewServer(in io.Reader, out io.Writer, h Handler) *Server {
 // Run announces this program's capabilities, then services requests until
 // stdin closes or a "close" request is handled.
 //
-// This skeleton is deliberately single-threaded: requests are read,
-// answered, and the next one read, strictly in order. That's a spec-correct
-// implementation — Response.ID still ties each reply to its request even
-// though the protocol technically allows answering out of order — but not a
-// concurrent one. Once the backend is a network CAS instead of local disk,
-// a slow "get" will stall an unrelated "put" behind it; dispatching each
-// request onto its own goroutine (with outMu already in place to guard
-// concurrent writes) is the natural next step and is left as a TODO here on
-// purpose rather than guessed at prematurely.
+// Requests are read in order but handled concurrently, and each response is
+// written as soon as it's ready, so one slow request (a "get" that has to
+// go over the network, say) doesn't hold up the others. Response.ID ties
+// each reply to its request. A peer that needs one request to see the
+// effect of another must wait for the first one's response, which the go
+// command does. Run returns only once every request it read is finished.
 func (s *Server) Run() error {
 	known := []Cmd{CmdGet, CmdPut, CmdClose}
 	if s.ReadOnly {
@@ -82,37 +82,94 @@ func (s *Server) Run() error {
 		return fmt.Errorf("writing startup response: %w", err)
 	}
 
+	var inFlight sync.WaitGroup
+	gets := make(chan struct{}, maxConcurrentGets)
+	puts := make(chan struct{}, maxConcurrentPuts)
+	dispatch := func(slots chan struct{}, req *Request) {
+		slots <- struct{}{}
+		inFlight.Add(1)
+		go func() {
+			defer inFlight.Done()
+			defer func() { <-slots }()
+			s.handle(req)
+		}()
+	}
+	// finish waits for requests in progress, then reports the first response
+	// that couldn't be written, if any, in preference to err: a dead peer
+	// usually shows up as both.
+	finish := func(err error) error {
+		inFlight.Wait()
+		if werr := s.writeError(); werr != nil {
+			return fmt.Errorf("writing response: %w", werr)
+		}
+		return err
+	}
+
 	for {
+		if s.writeError() != nil {
+			return finish(nil)
+		}
 		req, err := s.readRequest()
 		if err == io.EOF {
-			return nil
+			return finish(nil)
 		}
 		if err != nil {
-			return fmt.Errorf("reading request: %w", err)
+			return finish(fmt.Errorf("reading request: %w", err))
 		}
 
-		resp := &Response{ID: req.ID}
-		switch req.Command {
-		case CmdGet:
-			err = s.Handler.Get(req, resp)
-		case CmdPut:
-			if s.ReadOnly {
-				err = errors.New("put rejected: this connection is read-only")
-			} else {
-				err = s.Handler.Put(req, resp)
+		switch {
+		case req.Command == CmdGet:
+			dispatch(gets, req)
+		case req.Command == CmdPut && req.BodySize <= maxConcurrentPutSize:
+			dispatch(puts, req)
+		case req.Command == CmdClose:
+			if err := finish(nil); err != nil {
+				return err
 			}
-		case CmdClose:
-			return s.writeResponse(resp) // ack, then exit per protocol
+			return s.writeResponse(&Response{ID: req.ID}) // ack, then exit per protocol
 		default:
-			err = fmt.Errorf("unsupported command %q", req.Command)
-		}
-		if err != nil {
-			resp.Err = err.Error()
-		}
-		if err := s.writeResponse(resp); err != nil {
-			return fmt.Errorf("writing response: %w", err)
+			s.handle(req)
 		}
 	}
+}
+
+// Limits on how many requests one Server handles at once. The body of a
+// "put" is in memory by the time it's dispatched, so there are fewer of
+// those, and one larger than maxConcurrentPutSize is finished before the
+// next request is read.
+const (
+	maxConcurrentGets    = 64
+	maxConcurrentPuts    = 8
+	maxConcurrentPutSize = 16 << 20
+)
+
+// handle answers one "get" or "put", or rejects an unsupported command. A
+// failure to write the response ends the session -- see writeResponse.
+func (s *Server) handle(req *Request) {
+	resp := &Response{ID: req.ID}
+	var err error
+	switch req.Command {
+	case CmdGet:
+		err = s.Handler.Get(req, resp)
+	case CmdPut:
+		if s.ReadOnly {
+			err = errors.New("put rejected: this connection is read-only")
+		} else {
+			err = s.Handler.Put(req, resp)
+		}
+	default:
+		err = fmt.Errorf("unsupported command %q", req.Command)
+	}
+	if err != nil {
+		resp.Err = err.Error()
+	}
+	s.writeResponse(resp) // recorded in s.writeErr
+}
+
+func (s *Server) writeError() error {
+	s.outMu.Lock()
+	defer s.outMu.Unlock()
+	return s.writeErr
 }
 
 // readRequest reads one JSON request line, and for a "put" with a nonzero
@@ -175,7 +232,9 @@ func (s *Server) readLine() ([]byte, error) {
 //
 // A body that turns out to be unusable before anything is written (wrong
 // size, unreadable) is reported to the peer as an error response for that
-// one request instead of ending the whole session.
+// one request instead of ending the whole session. A failed write does end
+// it: out is closed if it can be, which also stops Run from waiting for
+// more requests on a connection that can't be answered.
 func (s *Server) writeResponse(resp *Response) error {
 	if c, ok := resp.Body.(io.Closer); ok {
 		defer c.Close()
@@ -192,7 +251,20 @@ func (s *Server) writeResponse(resp *Response) error {
 
 	s.outMu.Lock()
 	defer s.outMu.Unlock()
+	if s.writeErr != nil {
+		return s.writeErr
+	}
+	if err := s.writeLocked(resp, body); err != nil {
+		s.writeErr = err
+		if c, ok := s.out.(io.Closer); ok {
+			c.Close()
+		}
+		return err
+	}
+	return nil
+}
 
+func (s *Server) writeLocked(resp *Response, body io.Reader) error {
 	b, err := json.Marshal(resp)
 	if err != nil {
 		return err

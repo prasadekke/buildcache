@@ -34,6 +34,11 @@ import (
 // machines would otherwise get.
 const uploadQueueSize = 256
 
+// uploadWorkers is how many queued uploads are pushed to Remote at once.
+// Each spends most of its time waiting for the server's reply, so over a
+// slow link one at a time would take a round trip per object.
+const uploadWorkers = 16
+
 // Store composes Local and Remote into one cas.Store. Both must be
 // non-nil; if there's no remote tier to fall back to, callers should just
 // use Local directly instead of wrapping it here.
@@ -181,22 +186,24 @@ func (s *Store) Put(actionID, outputID []byte, body io.Reader, size int64) (stri
 	if s.closed {
 		return localPath, nil
 	}
-	s.startOnce.Do(s.startWorker)
+	s.startOnce.Do(s.startWorkers)
 	s.pending.Add(1)
 	s.uploads <- upload{actionID: actionID, outputID: outputID, localPath: localPath, size: size}
 	return localPath, nil
 }
 
-func (s *Store) startWorker() {
+func (s *Store) startWorkers() {
 	s.uploads = make(chan upload, uploadQueueSize)
-	s.workerWG.Add(1)
-	go func() {
-		defer s.workerWG.Done()
-		for u := range s.uploads {
-			s.push(u)
-			s.pending.Done()
-		}
-	}()
+	s.workerWG.Add(uploadWorkers)
+	for range uploadWorkers {
+		go func() {
+			defer s.workerWG.Done()
+			for u := range s.uploads {
+				s.push(u)
+				s.pending.Done()
+			}
+		}()
+	}
 }
 
 // push uploads one finished Put to Remote, reopening Local's just-written

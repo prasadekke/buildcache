@@ -13,8 +13,7 @@
 //     body as a base64-encoded JSON string.
 //  3. This program replies to each Request with a Response on stdout.
 //     Responses may be written out of order; the ID field ties them back
-//     to the originating Request. This skeleton replies in order, which is
-//     a valid (if not maximally concurrent) implementation — see server.go.
+//     to the originating Request — see Server.Run.
 package protocol
 
 import (

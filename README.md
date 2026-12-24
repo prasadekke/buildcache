@@ -10,6 +10,11 @@ GOCACHEPROG="/path/to/cacheprog" go build ./...
 GOCACHEPROG="/path/to/cacheprog" go test ./...   # same cache, no extra setup
 ```
 
+**Sharing a cache between machines? Build with `-trimpath`** (for example
+`export GOFLAGS=-trimpath`). Without it, the go command includes each
+package's directory in its cache key, so your own packages only hit when
+every machine checks the repo out at the same absolute path.
+
 Requires Go **1.24+** for the invoking `go` command (that's what defines
 `GOCACHEPROG`). `buildcache` itself builds with any reasonably modern Go
 toolchain, since it has no dependencies outside the standard library.

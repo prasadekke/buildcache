@@ -9,34 +9,52 @@ import (
 	"sync"
 )
 
-// Client is a synchronous client for the wire protocol Server implements.
-// It's how one buildcache process (cacheprog) talks to another
-// (cacheserver) as an actual cas.Store client -- see internal/cas/remote --
-// rather than blindly relaying bytes the way cacheprog's old proxy mode
-// did.
+// Client is a client for the wire protocol Server implements. It's how one
+// buildcache process (cacheprog) talks to another (cacheserver) as an
+// actual cas.Store client -- see internal/cas/remote.
 //
-// Client is synchronous: each Get/Put call writes its request and blocks
-// for the matching response before returning, with no request
-// multiplexing. It is safe for concurrent use -- calls are serialized on
-// the connection -- which internal/cas/tiered relies on, since its
-// background upload worker and the go command's Gets share one Client.
+// Client is safe for concurrent use, and concurrent calls share the
+// connection: each one writes its request and then waits for the response
+// with its ID, without waiting for earlier requests to be answered. That
+// matters over a network, where one request at a time would cost a full
+// round trip per object. Requests are still written one after another, so a
+// large "put" delays whatever is queued behind it; internal/cas/remote uses
+// a second connection for uploads for that reason.
 //
 // Any transport-level failure (a read or write error, a timeout, a
 // malformed or mismatched response) leaves the connection in an unknown
-// framing state, so the Client marks itself broken and every later call
-// fails immediately with that original error instead of trying to read a
-// desynced stream. An error the server reports for one request
+// framing state, so the Client marks itself broken and every call, in
+// progress or later, fails with that original error instead of trying to
+// read a desynced stream. An error the server reports for one request
 // (Response.Err) is a *ServerError and leaves the connection usable.
 type Client struct {
 	conn io.ReadWriteCloser
-	in   *bufio.Reader
+	in   *bufio.Reader // read only by readLoop once NewClient returns
 
 	can      map[Cmd]bool
 	storeDir string
 
-	mu     sync.Mutex
-	nextID int64
+	closeOnce sync.Once
+	closeErr  error
+
+	writeMu sync.Mutex // held while writing one request; taken before mu
+
+	mu      sync.Mutex
+	wake    *sync.Cond // signaled when sent, broken or closed changes
+	nextID  int64
+	pending map[int64]chan result
+	// sent counts requests fully written but not yet answered. readLoop
+	// only reads while it's nonzero: a connection with an inactivity
+	// timeout (see internal/idleconn) would otherwise time out whenever the
+	// build goes quiet, or while a long upload is still being written.
+	sent   int
 	broken error
+	closed bool
+}
+
+type result struct {
+	resp *Response
+	err  error
 }
 
 // ServerError is an error the server reported for a single request via
@@ -54,9 +72,11 @@ func (e *ServerError) Error() string { return e.Msg }
 // fails.
 func NewClient(conn io.ReadWriteCloser) (*Client, error) {
 	c := &Client{
-		conn: conn,
-		in:   bufio.NewReaderSize(conn, 1<<20),
+		conn:    conn,
+		in:      bufio.NewReaderSize(conn, 1<<20),
+		pending: make(map[int64]chan result),
 	}
+	c.wake = sync.NewCond(&c.mu)
 
 	resp, err := c.readResponse()
 	if err != nil {
@@ -81,6 +101,7 @@ func NewClient(conn io.ReadWriteCloser) (*Client, error) {
 		c.can[cmd] = true
 	}
 	c.storeDir = resp.StoreDir
+	go c.readLoop()
 	return c, nil
 }
 
@@ -134,20 +155,71 @@ func (c *Client) Close() error {
 	if healthy && c.can[CmdClose] {
 		_, closeErr = c.roundTrip(&Request{Command: CmdClose})
 	}
-	if err := c.conn.Close(); err != nil && closeErr == nil {
+	c.mu.Lock()
+	c.closed = true
+	c.wake.Broadcast()
+	c.mu.Unlock()
+	if err := c.closeConn(); err != nil && closeErr == nil {
 		closeErr = err
 	}
 	return closeErr
 }
 
-func (c *Client) roundTrip(req *Request) (*Response, error) {
+func (c *Client) closeConn() error {
+	c.closeOnce.Do(func() { c.closeErr = c.conn.Close() })
+	return c.closeErr
+}
+
+// fail marks the connection unusable, fails every call still waiting for a
+// response, and closes the connection so nothing stays blocked on it.
+func (c *Client) fail(err error) {
 	c.mu.Lock()
-	defer c.mu.Unlock()
-
-	if c.broken != nil {
-		return nil, fmt.Errorf("connection unusable after an earlier error: %w", c.broken)
+	if c.broken == nil {
+		c.broken = err
 	}
+	for id, ch := range c.pending {
+		delete(c.pending, id)
+		ch <- result{err: c.broken}
+	}
+	c.wake.Broadcast()
+	c.mu.Unlock()
+	c.closeConn()
+}
 
+// readLoop delivers each response to the call waiting for it.
+func (c *Client) readLoop() {
+	for {
+		c.mu.Lock()
+		for c.sent == 0 && c.broken == nil && !c.closed {
+			c.wake.Wait()
+		}
+		stop := c.broken != nil || c.closed
+		c.mu.Unlock()
+		if stop {
+			return
+		}
+
+		resp, err := c.readResponse()
+		if err != nil {
+			c.fail(fmt.Errorf("reading response: %w", err))
+			return
+		}
+		c.mu.Lock()
+		ch, ok := c.pending[resp.ID]
+		if ok {
+			delete(c.pending, resp.ID)
+			c.sent--
+		}
+		c.mu.Unlock()
+		if !ok {
+			c.fail(fmt.Errorf("response ID %d does not match any request in progress", resp.ID))
+			return
+		}
+		ch <- result{resp: resp}
+	}
+}
+
+func (c *Client) roundTrip(req *Request) (*Response, error) {
 	// Validate the body before anything reaches the wire -- see checkBody.
 	// A failure here leaves the connection untouched and healthy.
 	var body io.Reader
@@ -159,26 +231,46 @@ func (c *Client) roundTrip(req *Request) (*Response, error) {
 		body = b
 	}
 
+	ch, err := c.send(req, body)
+	if err != nil {
+		return nil, err
+	}
+	r := <-ch
+	if r.err != nil {
+		return nil, r.err
+	}
+	if r.resp.Err != "" {
+		return nil, &ServerError{Msg: r.resp.Err}
+	}
+	return r.resp, nil
+}
+
+// send assigns req an ID and writes it, returning the channel its result
+// will be delivered on.
+func (c *Client) send(req *Request, body io.Reader) (<-chan result, error) {
+	c.writeMu.Lock()
+	defer c.writeMu.Unlock()
+
+	ch := make(chan result, 1) // buffered: delivery never blocks
+	c.mu.Lock()
+	if c.broken != nil {
+		defer c.mu.Unlock()
+		return nil, fmt.Errorf("connection unusable after an earlier error: %w", c.broken)
+	}
 	c.nextID++
 	req.ID = c.nextID
+	c.pending[req.ID] = ch
+	c.mu.Unlock()
 
 	if err := c.writeRequest(req, body); err != nil {
-		c.broken = fmt.Errorf("writing request: %w", err)
-		return nil, c.broken
+		c.fail(fmt.Errorf("writing request: %w", err)) // delivers to ch too
+		return ch, nil
 	}
-	resp, err := c.readResponse()
-	if err != nil {
-		c.broken = fmt.Errorf("reading response: %w", err)
-		return nil, c.broken
-	}
-	if resp.ID != req.ID {
-		c.broken = fmt.Errorf("response ID %d does not match request ID %d", resp.ID, req.ID)
-		return nil, c.broken
-	}
-	if resp.Err != "" {
-		return nil, &ServerError{Msg: resp.Err}
-	}
-	return resp, nil
+	c.mu.Lock()
+	c.sent++
+	c.wake.Signal()
+	c.mu.Unlock()
+	return ch, nil
 }
 
 // writeRequest writes req's JSON line and, if body is non-nil, streams the
