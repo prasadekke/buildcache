@@ -73,33 +73,6 @@ func remaining(r io.Reader) (int64, bool) {
 	return 0, false
 }
 
-// writeBodyLine streams size bytes from body to w as a quoted base64 JSON
-// string followed by a newline -- the wire format used for a "put"
-// request's body line, and a "get" response's optional inline body line
-// (see Response.Body's doc comment). It encodes incrementally rather than
-// building the whole encoded line in memory first, so a large object
-// costs a buffer's worth of memory instead of several copies of itself.
-//
-// Callers should run body through checkBody first; a short read here
-// leaves the connection desynced.
-func writeBodyLine(w io.Writer, body io.Reader, size int64) error {
-	if _, err := io.WriteString(w, `"`); err != nil {
-		return err
-	}
-	enc := base64.NewEncoder(base64.StdEncoding, w)
-	if n, err := io.CopyN(enc, body, size); err != nil {
-		if err == io.EOF {
-			return fmt.Errorf("body size mismatch: read %d bytes, want %d", n, size)
-		}
-		return err
-	}
-	if err := enc.Close(); err != nil {
-		return err
-	}
-	_, err := io.WriteString(w, "\"\n")
-	return err
-}
-
 // decodeBodyLine reads the next non-blank line from r and decodes it as a
 // body line of exactly size bytes. The line's length is bounded by what
 // size bytes can legitimately encode to, so a peer can't push an

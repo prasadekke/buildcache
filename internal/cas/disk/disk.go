@@ -25,6 +25,7 @@ import (
 //
 //	<root>/ab/ab12....meta         -- JSON: {"OutputID": "<hex>", "Time": "...", "Body": "ab12...-cd34....body"}
 //	<root>/ab/ab12...-cd34....body -- the raw bytes passed to Put
+//	<root>/ab/ab12...-cd34....body.flate -- optional compressed copy, see cas.InlineGetBodies
 //
 // The body is named for its (action, output) pair, and the meta records
 // which body it describes, so a meta can never end up pointing at another
@@ -77,7 +78,11 @@ type meta struct {
 const (
 	bodySuffix = ".body"
 	metaSuffix = ".meta"
-	tmpPrefix  = ".tmp-"
+	tmpPrefix  = cas.TempPrefix
+
+	// compressedSuffix ends the name of a body's compressed copy, which
+	// cas.InlineGetBodies writes next to it.
+	compressedSuffix = bodySuffix + cas.CompressedSuffix
 )
 
 func (s *Store) shardDir(hexID string) string {
@@ -208,8 +213,8 @@ func (s *Store) Close() error { return nil }
 
 // Evict walks the entire store and removes least-recently-used entries
 // (oldest body mtime first, see the comment in Get) until the total size
-// of remaining bodies is at or below maxBytes. It returns the number of
-// bytes freed.
+// of remaining bodies, compressed copies included, is at or below maxBytes.
+// It returns the number of bytes freed.
 //
 // This is a full directory walk, so it's not cheap — appropriate for a
 // periodic background sweep in a long-lived process (see cmd/cacheserver's
@@ -221,14 +226,14 @@ func (s *Store) Close() error { return nil }
 // Regardless of maxBytes, it also removes debris: bodies no meta refers to
 // (left by a process killed mid-Put, or superseded by a later Put of the
 // same action with a different output), metas whose body is gone or that
-// can't be parsed, and temp files abandoned by writeAtomic. Nothing
+// can't be parsed, compressed copies whose body is gone, and temp files abandoned by writeAtomic. Nothing
 // modified within EvictGrace is touched, whether debris or not -- see
 // EvictGrace for why.
 func (s *Store) Evict(maxBytes int64) (freedBytes int64, err error) {
 	type body struct {
 		path  string
 		mtime time.Time
-		size  int64
+		size  int64 // including its compressed copy, if it has one
 		// metaPath is the meta that refers to this body, if any.
 		metaPath string
 	}
@@ -236,6 +241,7 @@ func (s *Store) Evict(maxBytes int64) (freedBytes int64, err error) {
 	var (
 		bodies = map[string]*body{} // keyed by path
 		metas  []string
+		copies = map[string]os.FileInfo{} // compressed copies, keyed by their body's path
 		cutoff = time.Now().Add(-s.EvictGrace)
 	)
 
@@ -264,6 +270,10 @@ func (s *Store) Evict(maxBytes int64) (freedBytes int64, err error) {
 			}
 		case strings.HasSuffix(name, metaSuffix):
 			metas = append(metas, path)
+		case strings.HasSuffix(name, compressedSuffix):
+			if info, err := d.Info(); err == nil {
+				copies[strings.TrimSuffix(path, cas.CompressedSuffix)] = info
+			}
 		case strings.HasSuffix(name, bodySuffix):
 			info, err := d.Info()
 			if os.IsNotExist(err) {
@@ -278,6 +288,23 @@ func (s *Store) Evict(maxBytes int64) (freedBytes int64, err error) {
 	})
 	if walkErr != nil {
 		return freedBytes, fmt.Errorf("walking store at %s: %w", s.root, walkErr)
+	}
+
+	for bodyPath, info := range copies {
+		if b, ok := bodies[bodyPath]; ok {
+			b.size += info.Size()
+		} else if removeIfStale(bodyPath+cas.CompressedSuffix, info) {
+			freedBytes += info.Size()
+		}
+	}
+	// removeBody deletes a body and its compressed copy. The copy goes
+	// second: left alone by a crash in between, it's debris for next time.
+	removeBody := func(b *body) error {
+		if err := os.Remove(b.path); err != nil && !os.IsNotExist(err) {
+			return err
+		}
+		os.Remove(b.path + cas.CompressedSuffix)
+		return nil
 	}
 
 	// Pair each meta with the body it names.
@@ -310,7 +337,7 @@ func (s *Store) Evict(maxBytes int64) (freedBytes int64, err error) {
 	)
 	for _, b := range bodies {
 		if b.metaPath == "" {
-			if !b.mtime.After(cutoff) && os.Remove(b.path) == nil {
+			if !b.mtime.After(cutoff) && removeBody(b) == nil {
 				freedBytes += b.size
 			}
 			continue
@@ -335,7 +362,7 @@ func (s *Store) Evict(maxBytes int64) (freedBytes int64, err error) {
 			// some build may be about to read.
 			break
 		}
-		if err := os.Remove(b.path); err != nil && !os.IsNotExist(err) {
+		if err := removeBody(b); err != nil {
 			// Leave it for the next sweep rather than failing the whole
 			// pass over one uncooperative file.
 			continue

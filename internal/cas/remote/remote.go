@@ -88,6 +88,7 @@ func DialTLS(addr string, tlsConfig *tls.Config, timeout time.Duration) (*Store,
 		if err != nil {
 			return nil, fmt.Errorf("protocol startup with %s: %w", addr, err)
 		}
+		client.Compress = true
 		return client, nil
 	}
 	client, err := dial()

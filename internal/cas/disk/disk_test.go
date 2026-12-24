@@ -7,6 +7,8 @@ import (
 	"path/filepath"
 	"testing"
 	"time"
+
+	"github.com/prasadekke/buildcache/internal/cas"
 )
 
 func TestNew_CreatesDir(t *testing.T) {
@@ -662,5 +664,57 @@ func TestGet_RejectsMetaNamingBodyOutsideShard(t *testing.T) {
 	}
 	if _, _, err := s.Get(actionID); err == nil {
 		t.Fatal("Get err = nil, want an error for a meta whose Body escapes the shard directory")
+	}
+}
+
+// TestEvict_CompressedCopies: a compressed copy counts toward the cap, goes
+// when its body goes, and is debris without one.
+func TestEvict_CompressedCopies(t *testing.T) {
+	s, err := New(t.TempDir())
+	if err != nil {
+		t.Fatalf("New: %v", err)
+	}
+	old := time.Now().Add(-time.Hour)
+	write := func(path string, size int, mtime time.Time) {
+		t.Helper()
+		if err := os.WriteFile(path, make([]byte, size), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.Chtimes(path, mtime, mtime); err != nil {
+			t.Fatal(err)
+		}
+	}
+	var paths []string
+	for i, name := range []string{"older", "newer"} {
+		p, err := s.Put([]byte(name), []byte("out-"+name), bytes.NewReader(make([]byte, 10)), 10)
+		if err != nil {
+			t.Fatalf("Put: %v", err)
+		}
+		mtime := old.Add(time.Duration(i) * time.Minute)
+		if err := os.Chtimes(p, mtime, mtime); err != nil {
+			t.Fatal(err)
+		}
+		write(p+cas.CompressedSuffix, 4, mtime)
+		paths = append(paths, p)
+	}
+	orphan := filepath.Join(filepath.Dir(paths[0]), "gone"+compressedSuffix)
+	write(orphan, 3, old)
+
+	// 28 bytes with copies: a cap of 27 needs one entry evicted, though the
+	// bodies alone (20) would fit.
+	freed, err := s.Evict(27)
+	if err != nil {
+		t.Fatalf("Evict: %v", err)
+	}
+	if freed != 17 {
+		t.Errorf("freed %d bytes, want 17 (the older entry's 10+4 and the orphan's 3)", freed)
+	}
+	for path, want := range map[string]bool{
+		paths[0]: false, paths[0] + cas.CompressedSuffix: false, orphan: false,
+		paths[1]: true, paths[1] + cas.CompressedSuffix: true,
+	} {
+		if _, err := os.Stat(path); (err == nil) != want {
+			t.Errorf("%s exists = %v, want %v", filepath.Base(path), err == nil, want)
+		}
 	}
 }

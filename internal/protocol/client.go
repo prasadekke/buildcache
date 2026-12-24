@@ -2,6 +2,7 @@ package protocol
 
 import (
 	"bufio"
+	"bytes"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -28,6 +29,10 @@ import (
 // read a desynced stream. An error the server reports for one request
 // (Response.Err) is a *ServerError and leaves the connection usable.
 type Client struct {
+	// Compress makes Put compress bodies that shrink enough to be worth it.
+	// Set it before the first Put, for connections that cross a network.
+	Compress bool
+
 	conn io.ReadWriteCloser
 	in   *bufio.Reader // read only by readLoop once NewClient returns
 
@@ -54,6 +59,7 @@ type Client struct {
 
 type result struct {
 	resp *Response
+	wire []byte // the inline body as received, if resp.BodyInline
 	err  error
 }
 
@@ -78,7 +84,7 @@ func NewClient(conn io.ReadWriteCloser) (*Client, error) {
 	}
 	c.wake = sync.NewCond(&c.mu)
 
-	resp, err := c.readResponse()
+	resp, _, err := c.readResponse()
 	if err != nil {
 		conn.Close()
 		return nil, fmt.Errorf("reading startup response: %w", err)
@@ -199,7 +205,7 @@ func (c *Client) readLoop() {
 			return
 		}
 
-		resp, err := c.readResponse()
+		resp, wire, err := c.readResponse()
 		if err != nil {
 			c.fail(fmt.Errorf("reading response: %w", err))
 			return
@@ -215,7 +221,7 @@ func (c *Client) readLoop() {
 			c.fail(fmt.Errorf("response ID %d does not match any request in progress", resp.ID))
 			return
 		}
-		ch <- result{resp: resp}
+		ch <- result{resp: resp, wire: wire}
 	}
 }
 
@@ -228,7 +234,9 @@ func (c *Client) roundTrip(req *Request) (*Response, error) {
 		if err != nil {
 			return nil, fmt.Errorf("encoding request body: %w", err)
 		}
-		body = b
+		if body, err = c.encodeBody(req, b); err != nil {
+			return nil, fmt.Errorf("encoding request body: %w", err)
+		}
 	}
 
 	ch, err := c.send(req, body)
@@ -242,7 +250,35 @@ func (c *Client) roundTrip(req *Request) (*Response, error) {
 	if r.resp.Err != "" {
 		return nil, &ServerError{Msg: r.resp.Err}
 	}
+	if r.resp.BodyInline {
+		// Decoded here rather than in readLoop, so concurrent calls
+		// decompress in parallel. The framing was fine even if this fails,
+		// so the connection stays usable.
+		body, err := decodeWire(r.resp.BodyEncoding, r.wire, r.resp.BodySize)
+		if err != nil {
+			return nil, fmt.Errorf("decoding response body: %w", err)
+		}
+		r.resp.Body = bytes.NewReader(body)
+	}
 	return r.resp, nil
+}
+
+// encodeBody chooses how to send body, already checked to be req.BodySize
+// bytes long, and returns what to put on the wire.
+func (c *Client) encodeBody(req *Request, body io.Reader) (io.Reader, error) {
+	req.BodyEncoding, req.WireSize = EncodingRaw, req.BodySize
+	if !c.Compress || req.BodySize < minCompressSize || req.BodySize > maxCompressSize {
+		return body, nil
+	}
+	data := make([]byte, req.BodySize)
+	if _, err := io.ReadFull(body, data); err != nil {
+		return nil, fmt.Errorf("reading body: %w", err)
+	}
+	if small := compress(data); small != nil {
+		req.BodyEncoding, req.WireSize = EncodingFlate, int64(len(small))
+		return bytes.NewReader(small), nil
+	}
+	return bytes.NewReader(data), nil
 }
 
 // send assigns req an ID and writes it, returning the channel its result
@@ -273,8 +309,8 @@ func (c *Client) send(req *Request, body io.Reader) (<-chan result, error) {
 	return ch, nil
 }
 
-// writeRequest writes req's JSON line and, if body is non-nil, streams the
-// body line after it. body must already have passed checkBody.
+// writeRequest writes req's JSON line and, if body is non-nil, the
+// req.WireSize bytes of it after that.
 func (c *Client) writeRequest(req *Request, body io.Reader) error {
 	b, err := json.Marshal(req)
 	if err != nil {
@@ -290,30 +326,28 @@ func (c *Client) writeRequest(req *Request, body io.Reader) error {
 	if _, err := bw.Write(b); err != nil {
 		return err
 	}
-	if err := writeBodyLine(bw, body, req.BodySize); err != nil {
+	if err := writeWire(bw, body, req.WireSize); err != nil {
 		return err
 	}
 	return bw.Flush()
 }
 
 // readResponse reads one response's JSON line and, if it declares an inline
-// body (see Response.Body's doc comment), the body line that immediately
-// follows it.
-func (c *Client) readResponse() (*Response, error) {
+// body (see Response.Body's doc comment), the bytes that immediately
+// follow it, which roundTrip decodes.
+func (c *Client) readResponse() (resp *Response, wire []byte, err error) {
 	line, err := readNonBlankLine(c.in, maxControlLine)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
-	var resp Response
-	if err := json.Unmarshal(line, &resp); err != nil {
-		return nil, fmt.Errorf("decoding response: %w", err)
+	resp = new(Response)
+	if err := json.Unmarshal(line, resp); err != nil {
+		return nil, nil, fmt.Errorf("decoding response: %w", err)
 	}
 	if resp.BodyInline {
-		body, err := decodeBodyLine(c.in, resp.BodySize)
-		if err != nil {
-			return nil, err
+		if wire, err = readWire(c.in, resp.WireSize); err != nil {
+			return nil, nil, err
 		}
-		resp.Body = body
 	}
-	return &resp, nil
+	return resp, wire, nil
 }

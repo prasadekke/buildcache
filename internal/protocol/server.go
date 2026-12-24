@@ -154,7 +154,7 @@ func (s *Server) handle(req *Request) {
 	case CmdPut:
 		if s.ReadOnly {
 			err = errors.New("put rejected: this connection is read-only")
-		} else {
+		} else if err = req.decodeBody(); err == nil {
 			err = s.Handler.Put(req, resp)
 		}
 	default:
@@ -166,6 +166,24 @@ func (s *Server) handle(req *Request) {
 	s.writeResponse(resp) // recorded in s.writeErr
 }
 
+// decodeBody sets req.Body from the raw bytes readRequest left, if any. It's
+// separate so that decompressing happens off the read loop, and so that a
+// body that won't decode fails only its own request.
+func (req *Request) decodeBody() error {
+	if req.wire == nil {
+		return nil
+	}
+	body, err := decodeWire(req.BodyEncoding, req.wire, req.BodySize)
+	if err != nil {
+		return err
+	}
+	req.Body = bytes.NewReader(body)
+	if req.BodyEncoding == EncodingFlate {
+		req.Compressed = req.wire
+	}
+	return nil
+}
+
 func (s *Server) writeError() error {
 	s.outMu.Lock()
 	defer s.outMu.Unlock()
@@ -173,7 +191,9 @@ func (s *Server) writeError() error {
 }
 
 // readRequest reads one JSON request line, and for a "put" with a nonzero
-// body size, the base64 body line that immediately follows it.
+// body size, the body that immediately follows it: a base64 line from the go
+// command, or raw bytes from another buildcache process, which are left in
+// req.wire for handle to decode if they're compressed.
 func (s *Server) readRequest() (*Request, error) {
 	line, err := s.readLine()
 	if err != nil {
@@ -198,12 +218,21 @@ func (s *Server) readRequest() (*Request, error) {
 			// not a missing one -- give Store.Put a valid empty io.Reader
 			// rather than leaving req.Body nil.
 			req.Body = bytes.NewReader(nil)
-		} else {
+		} else if req.BodyEncoding == "" {
 			body, err := decodeBodyLine(s.in, req.BodySize)
 			if err != nil {
 				return nil, err
 			}
 			req.Body = body
+		} else {
+			if s.MaxBodySize > 0 && req.WireSize > s.MaxBodySize {
+				return nil, fmt.Errorf("put request %d: WireSize %d exceeds the %d-byte limit", req.ID, req.WireSize, s.MaxBodySize)
+			}
+			wire, err := readWire(s.in, req.WireSize)
+			if err != nil {
+				return nil, err
+			}
+			req.wire = wire
 		}
 	}
 
@@ -223,7 +252,7 @@ func (s *Server) readLine() ([]byte, error) {
 }
 
 // writeResponse writes resp's JSON line and, if resp.BodyInline is true (see
-// Response.Body's doc comment), the inline body line immediately after it
+// Response.Body's doc comment), the inline body immediately after it
 // -- both under the same lock, so a concurrent writeResponse from another
 // goroutine can never interleave its own line in between the two. The body
 // is streamed rather than encoded into memory first; if resp.Body is an
@@ -241,7 +270,10 @@ func (s *Server) writeResponse(resp *Response) error {
 	}
 	var body io.Reader
 	if resp.BodyInline {
-		b, err := checkBody(resp.Body, resp.BodySize)
+		if resp.BodyEncoding == "" {
+			resp.BodyEncoding, resp.WireSize = EncodingRaw, resp.BodySize
+		}
+		b, err := checkBody(resp.Body, resp.WireSize)
 		if err != nil {
 			resp = &Response{ID: resp.ID, Err: fmt.Sprintf("encoding response body: %v", err)}
 		} else {
@@ -279,7 +311,7 @@ func (s *Server) writeLocked(resp *Response, body io.Reader) error {
 	if _, err := bw.Write(b); err != nil {
 		return err
 	}
-	if err := writeBodyLine(bw, body, resp.BodySize); err != nil {
+	if err := writeWire(bw, body, resp.WireSize); err != nil {
 		return fmt.Errorf("writing response body: %w", err)
 	}
 	return bw.Flush()

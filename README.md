@@ -79,6 +79,9 @@ frontend instead, since Cargo has no equivalent extension point.
       the object's bytes inline instead
       ([`internal/cas.InlineGetBodies`](internal/cas/inline.go)) and
       `internal/cas/tiered` writes them straight into its local tier.
+      Bodies cross the network as raw bytes, compressed when that's worth
+      it: the uploading client compresses once, `cacheserver` keeps that copy
+      next to the original (counted by eviction) and serves it as is.
       Inline bodies are checked against their `OutputID` (the go command
       always sets it to the content's SHA-256), and `cacheserver` rejects
       any `put` whose body doesn't match, on either transport.
