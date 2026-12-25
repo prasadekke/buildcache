@@ -1,0 +1,8 @@
+$ go build ./...
+time="2026-12-25 04:12:30" level=INFO msg="GOMEMLIMIT is updated" package=github.com/KimMachineGun/automemlimit/memlimit GOMEMLIMIT=29776320921 previous=9223372036854775807
+time="2026-12-25 04:12:30" level=INFO msg="Configuring S3 storage" region=us-east-1 forcePathStyle=false bucket=buildcache-bench-1d31ef12 prefix=platacard/ expiration=0s endpoint="" credentialsEndpoint="" excludeHeadersFromSigning=[]
+time="2026-12-25 04:12:30" level=INFO msg="Configuring disk storage" root=/home/ubuntu/work/kubernetes/seed-local/platacard
+time="2026-12-25 04:12:30" level=INFO msg="Starting cacheprog"
+time="2026-12-25 04:15:45" level=INFO msg="Stopping server"
+time="2026-12-25 04:15:45" level=INFO msg="Server stopped"
+time="2026-12-25 04:15:45" level=INFO msg="cacheprog statistics" get_calls=7020 get_hits=0 get_hit_ratio=0.00 put_calls=13881

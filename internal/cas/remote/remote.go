@@ -39,6 +39,14 @@ import (
 type Store struct {
 	client *protocol.Client
 
+	// dialPush, if set, opens a second connection for Puts, so a large
+	// upload doesn't delay the Gets a build is waiting on. It's only dialed
+	// at the first Put (a fully cached build has none), and if that fails,
+	// Puts share client instead.
+	dialPush func() (*protocol.Client, error)
+	pushOnce sync.Once
+	push     *protocol.Client
+
 	mu       sync.Mutex
 	tmpFiles []string
 }
@@ -67,17 +75,41 @@ func NewConn(conn net.Conn, timeout time.Duration) (*Store, error) {
 // internal/tlsconfig) and returns a ready-to-use Store. timeout bounds the
 // dial and TLS handshake, then serves as NewConn's inactivity timeout for
 // the rest of the session.
+//
+// The Store opens a second connection to addr for uploads if it gets any.
 func DialTLS(addr string, tlsConfig *tls.Config, timeout time.Duration) (*Store, error) {
-	dialer := &net.Dialer{Timeout: timeout}
-	conn, err := tls.DialWithDialer(dialer, "tcp", addr, tlsConfig)
-	if err != nil {
-		return nil, fmt.Errorf("dialing %s: %w", addr, err)
+	dial := func() (*protocol.Client, error) {
+		dialer := &net.Dialer{Timeout: timeout}
+		conn, err := tls.DialWithDialer(dialer, "tcp", addr, tlsConfig)
+		if err != nil {
+			return nil, fmt.Errorf("dialing %s: %w", addr, err)
+		}
+		client, err := protocol.NewClient(idleconn.Wrap(conn, timeout))
+		if err != nil {
+			return nil, fmt.Errorf("protocol startup with %s: %w", addr, err)
+		}
+		client.Compress = true
+		return client, nil
 	}
-	store, err := NewConn(conn, timeout)
+	client, err := dial()
 	if err != nil {
-		return nil, fmt.Errorf("protocol startup with %s: %w", addr, err)
+		return nil, err
 	}
-	return store, nil
+	return &Store{client: client, dialPush: dial}, nil
+}
+
+// pushClient returns the connection to use for Puts -- see dialPush.
+func (s *Store) pushClient() *protocol.Client {
+	s.pushOnce.Do(func() {
+		s.push = s.client
+		if s.dialPush == nil {
+			return
+		}
+		if c, err := s.dialPush(); err == nil {
+			s.push = c
+		}
+	})
+	return s.push
 }
 
 // StoreDir returns the cache directory the server advertised at startup,
@@ -88,7 +120,7 @@ func (s *Store) StoreDir() string { return s.client.StoreDir() }
 func (s *Store) Fetch(actionID []byte) (cas.Entry, io.Reader, bool, error) {
 	resp, err := s.client.Get(actionID)
 	if err != nil {
-		return cas.Entry{}, nil, false, s.classify(err)
+		return cas.Entry{}, nil, false, classify(s.client, err)
 	}
 	if resp.Miss {
 		return cas.Entry{}, nil, false, nil
@@ -164,9 +196,10 @@ func (s *Store) Put(actionID, outputID []byte, body io.Reader, size int64) (stri
 	if !s.client.CanPut() {
 		return "", fmt.Errorf("remote put for action %x: %w", actionID, cas.ErrReadOnly)
 	}
-	resp, err := s.client.Put(actionID, outputID, body, size)
+	client := s.pushClient()
+	resp, err := client.Put(actionID, outputID, body, size)
 	if err != nil {
-		return "", s.classify(err)
+		return "", classify(client, err)
 	}
 	if resp.DiskPath == "" {
 		return "", fmt.Errorf("remote put for action %x: server didn't return a DiskPath", actionID)
@@ -174,18 +207,18 @@ func (s *Store) Put(actionID, outputID []byte, body io.Reader, size int64) (stri
 	return resp.DiskPath, nil
 }
 
-// classify marks err as cas.ErrUnavailable if it left the connection
+// classify marks err as cas.ErrUnavailable if it left client's connection
 // unusable, as opposed to failing just that one request (an error the
 // server reported, or a body rejected before anything was sent).
-func (s *Store) classify(err error) error {
-	if s.client.Err() == nil {
+func classify(client *protocol.Client, err error) error {
+	if client.Err() == nil {
 		return err
 	}
 	return fmt.Errorf("%w: %w", cas.ErrUnavailable, err)
 }
 
 // Close implements cas.Store: it removes any temp files materialized by
-// Get, then closes the underlying connection.
+// Get, then closes the underlying connection (or both of them).
 func (s *Store) Close() error {
 	s.mu.Lock()
 	tmpFiles := s.tmpFiles
@@ -194,5 +227,13 @@ func (s *Store) Close() error {
 	for _, p := range tmpFiles {
 		os.Remove(p)
 	}
-	return s.client.Close()
+	s.pushOnce.Do(func() { s.push = s.client }) // too late to dial one now
+	var pushErr error
+	if s.push != s.client {
+		pushErr = s.push.Close()
+	}
+	if err := s.client.Close(); err != nil {
+		return err
+	}
+	return pushErr
 }

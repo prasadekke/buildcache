@@ -13,8 +13,7 @@
 //     body as a base64-encoded JSON string.
 //  3. This program replies to each Request with a Response on stdout.
 //     Responses may be written out of order; the ID field ties them back
-//     to the originating Request. This skeleton replies in order, which is
-//     a valid (if not maximally concurrent) implementation — see server.go.
+//     to the originating Request — see Server.Run.
 package protocol
 
 import (
@@ -23,9 +22,13 @@ import (
 )
 
 // ProtocolVersion is the version of buildcache's extensions to the
-// GOCACHEPROG protocol (inline "get" bodies, StoreDir). Bump it whenever
-// the framing between two buildcache processes changes incompatibly.
-const ProtocolVersion = 1
+// GOCACHEPROG protocol (inline "get" bodies, StoreDir, BodyEncoding). Bump
+// it whenever the framing between two buildcache processes changes
+// incompatibly.
+//
+// Version 2 sends bodies between them as raw or compressed bytes, where
+// version 1 used base64 lines.
+const ProtocolVersion = 2
 
 // Cmd identifies the kind of request the go command is issuing.
 type Cmd string
@@ -73,6 +76,19 @@ type Request struct {
 	// BodySize is the number of bytes in Body. Zero means no body line
 	// follows.
 	BodySize int64 `json:",omitempty"`
+
+	// BodyEncoding and WireSize are set only between two buildcache
+	// processes: the body then follows as WireSize raw bytes instead of a
+	// base64 line. See EncodingRaw.
+	BodyEncoding string `json:",omitempty"`
+	WireSize     int64  `json:",omitempty"`
+
+	// Compressed is the body as it arrived, if it arrived compressed with
+	// EncodingFlate. A handler may keep it to answer later "get"s with (see
+	// internal/cas.InlineGetBodies). Set only on the server side.
+	Compressed []byte `json:"-"`
+
+	wire []byte // the body as received, until decodeBody
 }
 
 // Response is the JSON message this subprocess sends back to the go
@@ -119,18 +135,18 @@ type Response struct {
 
 	// BodyInline marks whether Body is present on the wire. BodySize alone
 	// cannot serve as that marker because zero-byte cache objects are valid
-	// and still need an inline body line when DiskPath is remote-only.
+	// and still need marking as inline when DiskPath is remote-only.
 	BodyInline bool `json:",omitempty"`
 
 	// Body and BodySize optionally carry the object's bytes inline on a
-	// "get" hit, the same way a "put" request already carries its body: a
-	// base64-encoded line immediately following this Response's JSON line
-	// when BodyInline is true. The real go command never expects or reads
+	// "get" hit, immediately following this Response's JSON line when
+	// BodyInline is true: WireSize raw bytes, encoded as BodyEncoding says
+	// (see EncodingRaw). BodySize is always the decoded size. The real go command never expects or reads
 	// this (its GOCACHEPROG subprocess is always local, so DiskPath alone is
 	// always sufficient) -- these fields exist for the cacheprog-to-
 	// cacheserver leg only, where both ends are buildcache processes. This
 	// extension is not part of the GOCACHEPROG spec: a generic decoder would
-	// ignore BodyInline but would not know to consume the extra body line.
+	// ignore BodyInline but would not know to consume the extra bytes.
 	//
 	// cacheserver only populates these for connections where DiskPath
 	// might not be locally readable by the caller -- see
@@ -138,6 +154,11 @@ type Response struct {
 	// socket, where they'd just be wasted work. internal/cas/remote.Store
 	// is the reader: when present, it materializes Body to a local file
 	// and reports *that* path instead of trusting DiskPath verbatim.
-	Body     io.Reader `json:"-"`
-	BodySize int64     `json:",omitempty"`
+	//
+	// A handler sets BodyEncoding and WireSize only if Body is already
+	// compressed; left empty, Body is sent as it is.
+	Body         io.Reader `json:"-"`
+	BodySize     int64     `json:",omitempty"`
+	BodyEncoding string    `json:",omitempty"`
+	WireSize     int64     `json:",omitempty"`
 }

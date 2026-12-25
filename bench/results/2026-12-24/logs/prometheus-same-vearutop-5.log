@@ -1,0 +1,4 @@
+$ go build ./...
+starting at dir /home/ubuntu/work/prometheus/trial-local
+2026/12/24 18:02:22 preload starting: commit="d7598b7141418fa35be2b5ec5d0fefb634199610" changes_id="bench" build_type="" base_commit="d7598b7141418fa35be2b5ec5d0fefb634199610" parent_commit="" max_size=1000000
+2026/12/24 18:02:24 preload done: sources=commit,changes,base items=2091 bytes=223.2MB uncompressed_bytes=992.9MB duration=2.184263702s queue_wait=383ns prepare_time=13.478789ms total_time=13.479172ms

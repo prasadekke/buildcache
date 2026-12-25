@@ -254,7 +254,7 @@ func TestNewClient_ReadError(t *testing.T) {
 func TestClient_MismatchedResponseID(t *testing.T) {
 	serverConn, clientConn := net.Pipe()
 	go func() {
-		serverConn.Write([]byte(`{"ID":0,"KnownCommands":["get","put","close"],"Version":1}` + "\n"))
+		serverConn.Write([]byte(`{"ID":0,"KnownCommands":["get","put","close"],"Version":2}` + "\n"))
 		// net.Pipe is fully synchronous with no buffering: drain the
 		// client's incoming Get request before writing back, otherwise
 		// both ends end up blocked in Write with nobody reading.
@@ -275,7 +275,7 @@ func TestClient_MismatchedResponseID(t *testing.T) {
 func TestClient_MalformedResponse(t *testing.T) {
 	serverConn, clientConn := net.Pipe()
 	go func() {
-		serverConn.Write([]byte(`{"ID":0,"KnownCommands":["get"],"Version":1}` + "\n"))
+		serverConn.Write([]byte(`{"ID":0,"KnownCommands":["get"],"Version":2}` + "\n"))
 		buf := make([]byte, 4096)
 		serverConn.Read(buf) // drain the client's Get request; see TestClient_MismatchedResponseID
 		serverConn.Write([]byte("not json\n"))

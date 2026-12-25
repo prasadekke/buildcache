@@ -9,6 +9,7 @@ import (
 	"net"
 	"os"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -394,7 +395,7 @@ func TestRemoteStore_StalledServerTimesOut(t *testing.T) {
 	serverConn, clientConn := net.Pipe()
 	defer serverConn.Close()
 	go func() {
-		serverConn.Write([]byte(`{"ID":0,"KnownCommands":["get","put","close"],"Version":1}` + "\n"))
+		serverConn.Write([]byte(`{"ID":0,"KnownCommands":["get","put","close"],"Version":2}` + "\n"))
 		io.Copy(io.Discard, serverConn) // read requests forever, never answer
 	}()
 
@@ -511,4 +512,138 @@ func TestRemoteStore_ReadOnlyServerPut(t *testing.T) {
 	}
 	s.Close()
 	waitServer(t, done)
+}
+
+// tlsServer serves a disk-backed store over mTLS the way cacheserver does.
+// accept decides what to do with the nth connection (from 1): true serves
+// it, false hangs up on it.
+func tlsServer(t *testing.T, accept func(n int) bool) (addr string, client *tls.Config, conns *atomic.Int32) {
+	t.Helper()
+	ca := testpki.NewCA(t)
+	caFile := ca.File(t)
+	serverCert, serverKey := ca.Issue(t, "server")
+	clientCert, clientKey := ca.Issue(t, "client")
+	serverTLS, err := tlsconfig.Server(serverCert, serverKey, caFile)
+	if err != nil {
+		t.Fatalf("tlsconfig.Server: %v", err)
+	}
+	clientTLS, err := tlsconfig.Client(clientCert, clientKey, caFile)
+	if err != nil {
+		t.Fatalf("tlsconfig.Client: %v", err)
+	}
+	store, err := disk.New(t.TempDir())
+	if err != nil {
+		t.Fatalf("disk.New: %v", err)
+	}
+	ln, err := tls.Listen("tcp", "127.0.0.1:0", serverTLS)
+	if err != nil {
+		t.Fatalf("tls.Listen: %v", err)
+	}
+	t.Cleanup(func() { ln.Close() })
+	conns = new(atomic.Int32)
+	go func() {
+		for {
+			conn, err := ln.Accept()
+			if err != nil {
+				return
+			}
+			if !accept(int(conns.Add(1))) {
+				conn.Close()
+				continue
+			}
+			go func() {
+				defer conn.Close()
+				protocol.NewServer(conn, conn, cas.InlineGetBodies(cas.NewHandler(store))).Run()
+			}()
+		}
+	}()
+	return ln.Addr().String(), clientTLS, conns
+}
+
+func TestDialTLS_UploadsUseTheirOwnConnection(t *testing.T) {
+	for _, tc := range []struct {
+		name   string
+		accept func(int) bool
+	}{
+		{"second connection accepted", func(int) bool { return true }},
+		{"second connection refused, falls back to the first", func(n int) bool { return n == 1 }},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			addr, clientTLS, conns := tlsServer(t, tc.accept)
+			store, err := remote.DialTLS(addr, clientTLS, 5*time.Second)
+			if err != nil {
+				t.Fatalf("DialTLS: %v", err)
+			}
+			if _, ok, err := store.Get([]byte("a")); ok || err != nil {
+				t.Fatalf("Get = ok %v err %v, want a miss", ok, err)
+			}
+			if n := conns.Load(); n != 1 {
+				t.Errorf("%d connections before any upload, want 1", n)
+			}
+			body := []byte("hello")
+			for range 2 {
+				if _, err := store.Put([]byte("a"), outputIDOf(body), bytes.NewReader(body), int64(len(body))); err != nil {
+					t.Fatalf("Put: %v", err)
+				}
+			}
+			if n := conns.Load(); n != 2 {
+				t.Errorf("%d connections after two uploads, want 2", n)
+			}
+			if _, ok, err := store.Get([]byte("a")); !ok || err != nil {
+				t.Errorf("Get after Put = ok %v err %v, want a hit", ok, err)
+			}
+			if err := store.Close(); err != nil {
+				t.Errorf("Close: %v", err)
+			}
+		})
+	}
+}
+
+// TestDialTLS_CompressedCopyIsStoredAndServed follows one compressible object
+// through a real server: uploaded compressed, kept both ways, served from the
+// compressed copy, and unharmed if that copy is damaged or missing.
+func TestDialTLS_CompressedCopyIsStoredAndServed(t *testing.T) {
+	addr, clientTLS, _ := tlsServer(t, func(int) bool { return true })
+	store, err := remote.DialTLS(addr, clientTLS, 5*time.Second)
+	if err != nil {
+		t.Fatalf("DialTLS: %v", err)
+	}
+	defer store.Close()
+	body := bytes.Repeat([]byte("package main\n"), 5000)
+	path, err := store.Put([]byte("a"), outputIDOf(body), bytes.NewReader(body), int64(len(body)))
+	if err != nil {
+		t.Fatalf("Put: %v", err)
+	}
+	if got, err := os.ReadFile(path); err != nil || !bytes.Equal(got, body) {
+		t.Fatalf("original on the server: %d bytes, err %v, want %d", len(got), err, len(body))
+	}
+	copyPath := path + cas.CompressedSuffix
+	if fi, err := os.Stat(copyPath); err != nil || fi.Size() > int64(len(body))/10 {
+		t.Fatalf("compressed copy: %v, err %v", fi, err)
+	}
+
+	get := func() ([]byte, bool, error) {
+		_, r, ok, err := store.Fetch([]byte("a"))
+		if r == nil {
+			return nil, ok, err
+		}
+		got, _ := io.ReadAll(r)
+		return got, ok, err
+	}
+	if got, ok, err := get(); err != nil || !ok || !bytes.Equal(got, body) {
+		t.Fatalf("Fetch = %d bytes, ok %v, err %v", len(got), ok, err)
+	}
+
+	if err := os.WriteFile(copyPath, []byte("damaged"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if _, ok, err := get(); ok || err == nil || errors.Is(err, cas.ErrUnavailable) {
+		t.Errorf("Fetch of a damaged copy = ok %v err %v, want a failure of just this request", ok, err)
+	}
+	if err := os.Remove(copyPath); err != nil {
+		t.Fatal(err)
+	}
+	if got, ok, err := get(); err != nil || !ok || !bytes.Equal(got, body) {
+		t.Errorf("Fetch without the copy = %d bytes, ok %v, err %v, want the original", len(got), ok, err)
+	}
 }

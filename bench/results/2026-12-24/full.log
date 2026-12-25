@@ -1,0 +1,306 @@
+=== 16:33:32 caddy-rtt40 --workloads same --tools buildcache --rtt-ms 40
+[caddy-rtt40] same: go build ./... (seed e2eee6a7fc -> e2eee6a7fc)
+  seeded buildcache: 39.7s exit=0
+  same #1 buildcache    total=   19.06s go=   19.06s exit=0 failed=0
+  same #2 buildcache    total=   19.01s go=   19.01s exit=0 failed=0
+  same #3 buildcache    total=   18.95s go=   18.95s exit=0 failed=0
+  same #4 buildcache    total=   18.95s go=   18.95s exit=0 failed=0
+  same #5 buildcache    total=   18.97s go=   18.97s exit=0 failed=0
+=== 16:36:01 caddy --workloads same,next,test
+[caddy] same: go build ./... (seed e2eee6a7fc -> e2eee6a7fc)
+  seeded gocache: 37.1s exit=0
+  seeded tarball: 34.2s exit=0
+  seeded buildcache: 36.7s exit=0
+  seeded gobuildcache: 39.5s exit=0
+  seeded platacard: 38.6s exit=0
+  seeded vearutop: 38.3s exit=0
+  same #1 none          total=   38.91s go=   38.91s exit=0 failed=0
+  same #1 gocache       total=    8.33s go=    8.33s exit=0 failed=0
+  same #1 tarball       total=    6.63s go=    3.91s exit=0 failed=0
+  same #1 buildcache    total=    4.96s go=    4.96s exit=0 failed=0
+  same #1 gobuildcache  total=    6.15s go=    6.15s exit=0 failed=0
+  same #1 platacard     total=   14.39s go=   14.39s exit=0 failed=0
+  same #1 vearutop      total=    7.43s go=    6.89s exit=0 failed=0
+  same #2 gocache       total=    8.33s go=    8.33s exit=0 failed=0
+  same #2 tarball       total=    6.58s go=    3.91s exit=0 failed=0
+  same #2 buildcache    total=    4.98s go=    4.98s exit=0 failed=0
+  same #2 gobuildcache  total=    6.15s go=    6.15s exit=0 failed=0
+  same #2 platacard     total=   13.03s go=   13.03s exit=0 failed=0
+  same #2 vearutop      total=    7.34s go=    6.80s exit=0 failed=0
+  same #2 none          total=   39.17s go=   39.17s exit=0 failed=0
+  same #3 tarball       total=    6.52s go=    3.86s exit=0 failed=0
+  same #3 buildcache    total=    4.97s go=    4.97s exit=0 failed=0
+  same #3 gobuildcache  total=    6.11s go=    6.11s exit=0 failed=0
+  same #3 platacard     total=   13.09s go=   13.09s exit=0 failed=0
+  same #3 vearutop      total=    7.30s go=    6.76s exit=0 failed=0
+  same #3 none          total=   38.84s go=   38.84s exit=0 failed=0
+  same #3 gocache       total=    8.35s go=    8.35s exit=0 failed=0
+  same #4 buildcache    total=    4.96s go=    4.96s exit=0 failed=0
+  same #4 gobuildcache  total=    6.10s go=    6.10s exit=0 failed=0
+  same #4 platacard     total=   13.33s go=   13.33s exit=0 failed=0
+  same #4 vearutop      total=    7.35s go=    6.81s exit=0 failed=0
+  same #4 none          total=   39.12s go=   39.12s exit=0 failed=0
+  same #4 gocache       total=    8.27s go=    8.27s exit=0 failed=0
+  same #4 tarball       total=    6.54s go=    3.85s exit=0 failed=0
+  same #5 gobuildcache  total=    6.16s go=    6.16s exit=0 failed=0
+  same #5 platacard     total=   13.17s go=   13.17s exit=0 failed=0
+  same #5 vearutop      total=    7.29s go=    6.74s exit=0 failed=0
+  same #5 none          total=   38.86s go=   38.86s exit=0 failed=0
+  same #5 gocache       total=    8.25s go=    8.25s exit=0 failed=0
+  same #5 tarball       total=    6.52s go=    3.88s exit=0 failed=0
+  same #5 buildcache    total=    5.00s go=    5.00s exit=0 failed=0
+[caddy] next: go build ./... (seed 217a785824 -> e2eee6a7fc)
+  seeded gocache: 37.1s exit=0
+  seeded tarball: 34.5s exit=0
+  seeded buildcache: 36.7s exit=0
+  seeded gobuildcache: 39.8s exit=0
+  seeded platacard: 39.2s exit=0
+  seeded vearutop: 39.0s exit=0
+  next #1 none          total=   39.19s go=   39.19s exit=0 failed=0
+  next #1 gocache       total=   20.09s go=   20.09s exit=0 failed=0
+  next #1 tarball       total=   22.89s go=   18.17s exit=0 failed=0
+  next #1 buildcache    total=   19.76s go=   19.76s exit=0 failed=0
+  next #1 gobuildcache  total=   20.90s go=   20.90s exit=0 failed=0
+  next #1 platacard     total=   24.07s go=   24.07s exit=0 failed=0
+  next #1 vearutop      total=   21.21s go=   20.66s exit=0 failed=0
+  next #2 gocache       total=   20.01s go=   20.01s exit=0 failed=0
+  next #2 tarball       total=   22.72s go=   17.95s exit=0 failed=0
+  next #2 buildcache    total=   19.52s go=   19.52s exit=0 failed=0
+  next #2 gobuildcache  total=   20.53s go=   20.53s exit=0 failed=0
+  next #2 platacard     total=   23.77s go=   23.77s exit=0 failed=0
+  next #2 vearutop      total=   21.10s go=   20.56s exit=0 failed=0
+  next #2 none          total=   39.01s go=   39.01s exit=0 failed=0
+  next #3 tarball       total=   22.72s go=   17.91s exit=0 failed=0
+  next #3 buildcache    total=   19.59s go=   19.59s exit=0 failed=0
+  next #3 gobuildcache  total=   20.51s go=   20.51s exit=0 failed=0
+  next #3 platacard     total=   23.47s go=   23.47s exit=0 failed=0
+  next #3 vearutop      total=   21.25s go=   20.70s exit=0 failed=0
+  next #3 none          total=   39.00s go=   39.00s exit=0 failed=0
+  next #3 gocache       total=   20.06s go=   20.06s exit=0 failed=0
+  next #4 buildcache    total=   19.32s go=   19.32s exit=0 failed=0
+  next #4 gobuildcache  total=   20.42s go=   20.42s exit=0 failed=0
+  next #4 platacard     total=   23.70s go=   23.70s exit=0 failed=0
+  next #4 vearutop      total=   21.47s go=   20.92s exit=0 failed=0
+  next #4 none          total=   38.74s go=   38.74s exit=0 failed=0
+  next #4 gocache       total=   20.00s go=   20.00s exit=0 failed=0
+  next #4 tarball       total=   22.75s go=   17.89s exit=0 failed=0
+  next #5 gobuildcache  total=   20.45s go=   20.45s exit=0 failed=0
+  next #5 platacard     total=   23.60s go=   23.60s exit=0 failed=0
+  next #5 vearutop      total=   21.22s go=   20.67s exit=0 failed=0
+  next #5 none          total=   38.89s go=   38.89s exit=0 failed=0
+  next #5 gocache       total=   19.98s go=   19.98s exit=0 failed=0
+  next #5 tarball       total=   22.64s go=   17.92s exit=0 failed=0
+  next #5 buildcache    total=   19.47s go=   19.47s exit=0 failed=0
+[caddy] test: go test -short ./... (seed e2eee6a7fc -> e2eee6a7fc)
+  seeded gocache: 51.2s exit=0
+  seeded tarball: 48.0s exit=0
+  seeded buildcache: 50.8s exit=0
+  seeded gobuildcache: 53.4s exit=0
+  seeded platacard: 53.4s exit=0
+  seeded vearutop: 52.7s exit=0
+  test #1 none          total=   52.29s go=   52.29s exit=0 failed=0
+  test #1 gocache       total=    5.23s go=    5.23s exit=0 failed=0
+  test #1 tarball       total=    5.88s go=    3.42s exit=0 failed=0
+  test #1 buildcache    total=    4.95s go=    4.95s exit=0 failed=0
+  test #1 gobuildcache  total=    7.66s go=    7.66s exit=0 failed=0
+  test #1 platacard     total=   24.00s go=   24.00s exit=0 failed=0
+  test #1 vearutop      total=   11.80s go=   11.30s exit=0 failed=0
+  test #2 gocache       total=    5.07s go=    5.07s exit=0 failed=0
+  test #2 tarball       total=    6.19s go=    3.45s exit=0 failed=0
+  test #2 buildcache    total=    4.92s go=    4.92s exit=0 failed=0
+  test #2 gobuildcache  total=    7.65s go=    7.65s exit=0 failed=0
+  test #2 platacard     total=   22.73s go=   22.73s exit=0 failed=0
+  test #2 vearutop      total=   11.80s go=   11.29s exit=0 failed=0
+  test #2 none          total=   52.22s go=   52.22s exit=0 failed=0
+  test #3 tarball       total=    6.33s go=    3.45s exit=0 failed=0
+  test #3 buildcache    total=    4.89s go=    4.89s exit=0 failed=0
+  test #3 gobuildcache  total=    7.69s go=    7.69s exit=0 failed=0
+  test #3 platacard     total=   22.67s go=   22.67s exit=0 failed=0
+  test #3 vearutop      total=   11.85s go=   11.34s exit=0 failed=0
+  test #3 none          total=   52.17s go=   52.17s exit=0 failed=0
+  test #3 gocache       total=    5.12s go=    5.12s exit=0 failed=0
+  test #4 buildcache    total=    4.97s go=    4.97s exit=0 failed=0
+  test #4 gobuildcache  total=    7.73s go=    7.73s exit=0 failed=0
+  test #4 platacard     total=   22.68s go=   22.68s exit=0 failed=0
+  test #4 vearutop      total=   11.80s go=   11.29s exit=0 failed=0
+  test #4 none          total=   52.96s go=   52.96s exit=0 failed=0
+  test #4 gocache       total=    5.10s go=    5.10s exit=0 failed=0
+  test #4 tarball       total=    6.19s go=    3.45s exit=0 failed=0
+  test #5 gobuildcache  total=    7.73s go=    7.73s exit=0 failed=0
+  test #5 platacard     total=   22.92s go=   22.92s exit=0 failed=0
+  test #5 vearutop      total=   11.83s go=   11.32s exit=0 failed=0
+  test #5 none          total=   52.40s go=   52.40s exit=0 failed=0
+  test #5 gocache       total=    5.06s go=    5.06s exit=0 failed=0
+  test #5 tarball       total=    6.20s go=    3.41s exit=0 failed=0
+  test #5 buildcache    total=    4.95s go=    4.95s exit=0 failed=0
+=== 17:25:43 prometheus --workloads same,next
+[prometheus] same: go build ./... (seed d7598b7141 -> d7598b7141)
+  seeded gocache: 158.8s exit=0
+  seeded tarball: 141.1s exit=0
+  seeded buildcache: 150.8s exit=0
+  seeded gobuildcache: 155.2s exit=0
+  seeded platacard: 152.6s exit=0
+  seeded vearutop: 152.8s exit=0
+  same #1 none          total=  160.09s go=  160.09s exit=0 failed=0
+  same #1 gocache       total=   15.23s go=   15.23s exit=0 failed=0
+  same #1 tarball       total=   13.06s go=    8.59s exit=0 failed=0
+  same #1 buildcache    total=   12.09s go=   12.09s exit=0 failed=0
+  same #1 gobuildcache  total=   12.84s go=   12.84s exit=0 failed=0
+  same #1 platacard     total=   27.89s go=   27.89s exit=0 failed=0
+  same #1 vearutop      total=   15.44s go=   13.38s exit=0 failed=0
+  same #2 gocache       total=   15.04s go=   15.04s exit=0 failed=0
+  same #2 tarball       total=   13.18s go=    8.57s exit=0 failed=0
+  same #2 buildcache    total=   12.10s go=   12.10s exit=0 failed=0
+  same #2 gobuildcache  total=   12.89s go=   12.89s exit=0 failed=0
+  same #2 platacard     total=   25.37s go=   25.37s exit=0 failed=0
+  same #2 vearutop      total=   15.34s go=   13.29s exit=0 failed=0
+  same #2 none          total=  160.32s go=  160.32s exit=0 failed=0
+  same #3 tarball       total=   13.02s go=    8.56s exit=0 failed=0
+  same #3 buildcache    total=   12.12s go=   12.12s exit=0 failed=0
+  same #3 gobuildcache  total=   12.91s go=   12.91s exit=0 failed=0
+  same #3 platacard     total=   25.52s go=   25.52s exit=0 failed=0
+  same #3 vearutop      total=   15.26s go=   13.18s exit=0 failed=0
+  same #3 none          total=  161.08s go=  161.08s exit=0 failed=0
+  same #3 gocache       total=   15.24s go=   15.24s exit=0 failed=0
+  same #4 buildcache    total=   12.14s go=   12.14s exit=0 failed=0
+  same #4 gobuildcache  total=   12.79s go=   12.79s exit=0 failed=0
+  same #4 platacard     total=   25.69s go=   25.69s exit=0 failed=0
+  same #4 vearutop      total=   15.37s go=   13.30s exit=0 failed=0
+  same #4 none          total=  160.53s go=  160.53s exit=0 failed=0
+  same #4 gocache       total=   15.06s go=   15.06s exit=0 failed=0
+  same #4 tarball       total=   13.08s go=    8.57s exit=0 failed=0
+  same #5 gobuildcache  total=   12.95s go=   12.95s exit=0 failed=0
+  same #5 platacard     total=   26.10s go=   26.10s exit=0 failed=0
+  same #5 vearutop      total=   15.39s go=   13.32s exit=0 failed=0
+  same #5 none          total=  160.90s go=  160.90s exit=0 failed=0
+  same #5 gocache       total=   15.07s go=   15.07s exit=0 failed=0
+  same #5 tarball       total=   13.33s go=    8.65s exit=0 failed=0
+  same #5 buildcache    total=   12.10s go=   12.10s exit=0 failed=0
+[prometheus] next: go build ./... (seed 98cbdb546b -> d7598b7141)
+  seeded gocache: 158.5s exit=0
+  seeded tarball: 143.3s exit=0
+  seeded buildcache: 150.4s exit=0
+  seeded gobuildcache: 155.8s exit=0
+  seeded platacard: 153.4s exit=0
+  seeded vearutop: 153.5s exit=0
+  next #1 none          total=  162.65s go=  162.65s exit=0 failed=0
+  next #1 gocache       total=   22.88s go=   22.88s exit=0 failed=0
+  next #1 tarball       total=   29.78s go=   21.16s exit=0 failed=0
+  next #1 buildcache    total=   25.02s go=   25.02s exit=0 failed=0
+  next #1 gobuildcache  total=   26.05s go=   26.05s exit=0 failed=0
+  next #1 platacard     total=   39.63s go=   39.63s exit=0 failed=0
+  next #1 vearutop      total=   28.16s go=   26.10s exit=0 failed=0
+  next #2 gocache       total=   22.59s go=   22.59s exit=0 failed=0
+  next #2 tarball       total=   29.58s go=   21.08s exit=0 failed=0
+  next #2 buildcache    total=   25.18s go=   25.18s exit=0 failed=0
+  next #2 gobuildcache  total=   26.09s go=   26.09s exit=0 failed=0
+  next #2 platacard     total=   38.33s go=   38.33s exit=0 failed=0
+  next #2 vearutop      total=   28.01s go=   25.95s exit=0 failed=0
+  next #2 none          total=  160.78s go=  160.78s exit=0 failed=0
+  next #3 tarball       total=   30.07s go=   21.43s exit=0 failed=0
+  next #3 buildcache    total=   25.01s go=   25.01s exit=0 failed=0
+  next #3 gobuildcache  total=   26.17s go=   26.17s exit=0 failed=0
+  next #3 platacard     total=   38.21s go=   38.21s exit=0 failed=0
+  next #3 vearutop      total=   28.21s go=   26.13s exit=0 failed=0
+  next #3 none          total=  161.12s go=  161.12s exit=0 failed=0
+  next #3 gocache       total=   22.62s go=   22.62s exit=0 failed=0
+  next #4 buildcache    total=   25.29s go=   25.29s exit=0 failed=0
+  next #4 gobuildcache  total=   26.03s go=   26.03s exit=0 failed=0
+  next #4 platacard     total=   38.19s go=   38.19s exit=0 failed=0
+  next #4 vearutop      total=   27.84s go=   25.78s exit=0 failed=0
+  next #4 none          total=  160.19s go=  160.19s exit=0 failed=0
+  next #4 gocache       total=   22.58s go=   22.58s exit=0 failed=0
+  next #4 tarball       total=   29.80s go=   21.24s exit=0 failed=0
+  next #5 gobuildcache  total=   26.14s go=   26.14s exit=0 failed=0
+  next #5 platacard     total=   38.14s go=   38.14s exit=0 failed=0
+  next #5 vearutop      total=   28.25s go=   26.19s exit=0 failed=0
+  next #5 none          total=  160.28s go=  160.28s exit=0 failed=0
+  next #5 gocache       total=   22.67s go=   22.67s exit=0 failed=0
+  next #5 tarball       total=   29.41s go=   21.02s exit=0 failed=0
+  next #5 buildcache    total=   25.03s go=   25.03s exit=0 failed=0
+=== 18:53:20 kubernetes --workloads same --trials 3
+[kubernetes] same: go build ./... (seed bb826b1d48 -> bb826b1d48)
+  seeded gocache: 178.4s exit=0
+  seeded tarball: 163.6s exit=0
+  seeded buildcache: 176.9s exit=0
+  seeded gobuildcache: 186.4s exit=0
+  seeded platacard: 196.7s exit=0
+Traceback (most recent call last):
+  File "/home/ubuntu/buildcache/bench/compare.py", line 290, in <module>
+    bench.main()
+  File "/home/ubuntu/buildcache/bench/compare.py", line 257, in main
+    self.seed(t, wl, wl["base"])
+  File "/home/ubuntu/buildcache/bench/compare.py", line 186, in seed
+    r = self.run_tool(tool, wl, local, base, base, log, seeding=True)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/ubuntu/buildcache/bench/compare.py", line 167, in run_tool
+    r["restore_s"] = self.timed([self.bin / "gocacheprog", "-canonicalize-timestamps", self.repo],
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/ubuntu/buildcache/bench/compare.py", line 145, in timed
+    t = time.monotonic(); sh(args, **kw)
+                          ^^^^^^^^^^^^^^
+  File "/home/ubuntu/buildcache/bench/compare.py", line 27, in sh
+    return subprocess.run([str(a) for a in args], text=True, **kw)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/subprocess.py", line 571, in run
+    raise CalledProcessError(retcode, process.args,
+subprocess.CalledProcessError: Command '['/home/ubuntu/bin/gocacheprog', '-canonicalize-timestamps', '/home/ubuntu/work/kubernetes/repo']' returned non-zero exit status 1.
+FAILED kubernetes --workloads same --trials 3 rc=1
+=== 19:09:31 kubernetes --workloads next --trials 3
+[kubernetes] next: go build ./... (seed 8ba6370120 -> bb826b1d48)
+  seeded gocache: 164.5s exit=0
+  seeded tarball: 164.2s exit=0
+  seeded buildcache: 178.0s exit=0
+  seeded gobuildcache: 186.5s exit=0
+  seeded platacard: 197.8s exit=0
+Traceback (most recent call last):
+  File "/home/ubuntu/buildcache/bench/compare.py", line 290, in <module>
+    bench.main()
+  File "/home/ubuntu/buildcache/bench/compare.py", line 257, in main
+    self.seed(t, wl, wl["base"])
+  File "/home/ubuntu/buildcache/bench/compare.py", line 186, in seed
+    r = self.run_tool(tool, wl, local, base, base, log, seeding=True)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/ubuntu/buildcache/bench/compare.py", line 167, in run_tool
+    r["restore_s"] = self.timed([self.bin / "gocacheprog", "-canonicalize-timestamps", self.repo],
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/ubuntu/buildcache/bench/compare.py", line 145, in timed
+    t = time.monotonic(); sh(args, **kw)
+                          ^^^^^^^^^^^^^^
+  File "/home/ubuntu/buildcache/bench/compare.py", line 27, in sh
+    return subprocess.run([str(a) for a in args], text=True, **kw)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/subprocess.py", line 571, in run
+    raise CalledProcessError(retcode, process.args,
+subprocess.CalledProcessError: Command '['/home/ubuntu/bin/gocacheprog', '-canonicalize-timestamps', '/home/ubuntu/work/kubernetes/repo']' returned non-zero exit status 1.
+FAILED kubernetes --workloads next --trials 3 rc=1
+=== 19:26:09 prometheus --workloads test --trials 3
+[prometheus] test: go test -short ./... (seed d7598b7141 -> d7598b7141)
+  seeded gocache: 272.6s exit=0
+  seeded tarball: 256.8s exit=0
+  seeded buildcache: 266.0s exit=0
+  seeded gobuildcache: 270.3s exit=0
+  seeded platacard: 268.7s exit=0
+  seeded vearutop: 267.6s exit=0
+  test #1 none          total=  274.62s go=  274.62s exit=0 failed=0
+  test #1 gocache       total=  100.48s go=  100.48s exit=0 failed=0
+  test #1 tarball       total=  101.15s go=   95.92s exit=0 failed=0
+  test #1 buildcache    total=   99.30s go=   99.30s exit=0 failed=0
+  test #1 gobuildcache  total=  101.57s go=  101.57s exit=0 failed=0
+  test #1 platacard     total=  131.39s go=  131.39s exit=0 failed=0
+  test #1 vearutop      total=  106.57s go=  104.49s exit=0 failed=0
+  test #2 gocache       total=  100.86s go=  100.86s exit=0 failed=0
+  test #2 tarball       total=   99.72s go=   94.40s exit=0 failed=0
+  test #2 buildcache    total=  100.29s go=  100.29s exit=0 failed=0
+  test #2 gobuildcache  total=  102.72s go=  102.72s exit=0 failed=0
+  test #2 platacard     total=  130.55s go=  130.55s exit=0 failed=0
+  test #2 vearutop      total=  104.88s go=  102.79s exit=0 failed=0
+  test #2 none          total=  277.19s go=  277.19s exit=0 failed=0
+  test #3 tarball       total=  100.36s go=   95.21s exit=0 failed=0
+  test #3 buildcache    total=  100.95s go=  100.95s exit=0 failed=0
+  test #3 gobuildcache  total=  100.41s go=  100.41s exit=0 failed=0
+  test #3 platacard     total=  129.17s go=  129.17s exit=0 failed=0
+  test #3 vearutop      total=  108.44s go=  106.52s exit=0 failed=0
+  test #3 none          total=  274.53s go=  274.53s exit=0 failed=0
+  test #3 gocache       total=  100.83s go=  100.83s exit=0 failed=0
+=== 20:42:39 FULL-DONE

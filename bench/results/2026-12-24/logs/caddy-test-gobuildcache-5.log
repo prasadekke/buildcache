@@ -1,0 +1,78 @@
+$ go test -short ./...
+ok  	github.com/caddyserver/caddy/v2	0.104s
+?   	github.com/caddyserver/caddy/v2/caddyconfig	[no test files]
+ok  	github.com/caddyserver/caddy/v2/caddyconfig/caddyfile	0.016s
+ok  	github.com/caddyserver/caddy/v2/caddyconfig/httpcaddyfile	0.030s
+ok  	github.com/caddyserver/caddy/v2/caddytest	(cached)
+ok  	github.com/caddyserver/caddy/v2/caddytest/integration	0.241s
+ok  	github.com/caddyserver/caddy/v2/cmd	(cached)
+?   	github.com/caddyserver/caddy/v2/cmd/caddy	[no test files]
+?   	github.com/caddyserver/caddy/v2/internal	[no test files]
+?   	github.com/caddyserver/caddy/v2/internal/filesystems	[no test files]
+ok  	github.com/caddyserver/caddy/v2/internal/metrics	(cached)
+?   	github.com/caddyserver/caddy/v2/internal/testmocks	[no test files]
+?   	github.com/caddyserver/caddy/v2/modules/caddyevents	[no test files]
+?   	github.com/caddyserver/caddy/v2/modules/caddyevents/eventsconfig	[no test files]
+?   	github.com/caddyserver/caddy/v2/modules/caddyfs	[no test files]
+ok  	github.com/caddyserver/caddy/v2/modules/caddyhttp	(cached)
+ok  	github.com/caddyserver/caddy/v2/modules/caddyhttp/caddyauth	(cached)
+ok  	github.com/caddyserver/caddy/v2/modules/caddyhttp/encode	(cached)
+?   	github.com/caddyserver/caddy/v2/modules/caddyhttp/encode/brotli	[no test files]
+?   	github.com/caddyserver/caddy/v2/modules/caddyhttp/encode/gzip	[no test files]
+?   	github.com/caddyserver/caddy/v2/modules/caddyhttp/encode/zstd	[no test files]
+ok  	github.com/caddyserver/caddy/v2/modules/caddyhttp/fileserver	0.045s
+ok  	github.com/caddyserver/caddy/v2/modules/caddyhttp/headers	(cached)
+?   	github.com/caddyserver/caddy/v2/modules/caddyhttp/intercept	[no test files]
+?   	github.com/caddyserver/caddy/v2/modules/caddyhttp/logging	[no test files]
+ok  	github.com/caddyserver/caddy/v2/modules/caddyhttp/map	(cached)
+?   	github.com/caddyserver/caddy/v2/modules/caddyhttp/proxyprotocol	[no test files]
+ok  	github.com/caddyserver/caddy/v2/modules/caddyhttp/push	(cached)
+?   	github.com/caddyserver/caddy/v2/modules/caddyhttp/requestbody	[no test files]
+ok  	github.com/caddyserver/caddy/v2/modules/caddyhttp/reverseproxy	(cached)
+ok  	github.com/caddyserver/caddy/v2/modules/caddyhttp/reverseproxy/fastcgi	(cached)
+?   	github.com/caddyserver/caddy/v2/modules/caddyhttp/reverseproxy/forwardauth	[no test files]
+ok  	github.com/caddyserver/caddy/v2/modules/caddyhttp/rewrite	(cached)
+?   	github.com/caddyserver/caddy/v2/modules/caddyhttp/standard	[no test files]
+ok  	github.com/caddyserver/caddy/v2/modules/caddyhttp/templates	(cached)
+ok  	github.com/caddyserver/caddy/v2/modules/caddyhttp/tracing	(cached)
+ok  	github.com/caddyserver/caddy/v2/modules/caddypki	(cached)
+ok  	github.com/caddyserver/caddy/v2/modules/caddypki/acmeserver	(cached)
+ok  	github.com/caddyserver/caddy/v2/modules/caddytls	0.069s
+?   	github.com/caddyserver/caddy/v2/modules/caddytls/distributedstek	[no test files]
+?   	github.com/caddyserver/caddy/v2/modules/caddytls/standardstek	[no test files]
+?   	github.com/caddyserver/caddy/v2/modules/filestorage	[no test files]
+?   	github.com/caddyserver/caddy/v2/modules/internal/network	[no test files]
+ok  	github.com/caddyserver/caddy/v2/modules/logging	(cached)
+ok  	github.com/caddyserver/caddy/v2/modules/metrics	(cached)
+?   	github.com/caddyserver/caddy/v2/modules/standard	[no test files]
+?   	github.com/caddyserver/caddy/v2/notify	[no test files]
+Cache statistics:
+  GET operations: 5731 (hits: 5666, misses: 65, hit rate: 98.9%)
+    Local cache hits: 18 (0.3% of GETs)
+    Backend cache hits: 5648 (98.6% of GETs)
+    Duplicate GETs: 18 (0.3% of GETs)
+    Deduplicated GETs (singleflight): 0 (0.0% of GETs)
+    Backend bytes read: 275.34 MB
+  PUT operations: 77
+    Duplicate PUTs: 67 (87.0% of PUTs)
+    Deduplicated PUTs (singleflight): 0 (0.0% of PUTs)
+    Backend bytes written: 76.58 KB
+  Total operations: 5808
+  Unique action IDs: 5723
+  Total backend bytes transferred: 275.42 MB
+
+Compression statistics:
+  Compression (PUT): 239.55 KB -> 76.58 KB (32.0%, saved 162.97 KB)
+  Decompression (GET): 275.34 MB -> 785.49 MB (285.3% expansion)
+
+Latency quantiles (ms):
+  get_local_cache_check (n=5731): min=0.01ms p50=0.01ms p90=0.02ms p95=0.02ms p99=0.03ms max=1.07ms
+  get_overall (n=5731): min=0.03ms p50=5.00ms p90=5.75ms p95=7.03ms p99=12.55ms max=83.94ms
+  put_local_cache_check (n=77): min=0.00ms p50=0.01ms p90=0.03ms p95=0.04ms p99=0.06ms max=0.07ms
+  put_local_cache_write (n=75): min=0.04ms p50=0.08ms p90=0.11ms p95=0.11ms p99=0.16ms max=0.16ms
+  put_compression (n=69): min=0.01ms p50=0.02ms p90=0.09ms p95=0.34ms p99=1.77ms max=2.92ms
+  put_backend (n=75): min=0.00ms p50=0.02ms p90=0.10ms p95=0.36ms p99=1.77ms max=2.92ms
+  get_local_cache_write (n=5648): min=0.04ms p50=0.07ms p90=0.19ms p95=0.35ms p99=1.28ms max=7.17ms
+  get_backend (n=5713): min=1.92ms p50=4.71ms p90=5.21ms p95=5.42ms p99=6.89ms max=13.33ms
+  put_overall (n=77): min=0.07ms p50=0.15ms p90=0.26ms p95=0.45ms p99=1.88ms max=3.10ms
+  get_decompression (n=2964): min=0.00ms p50=0.01ms p90=0.70ms p95=1.60ms p99=7.61ms max=46.07ms

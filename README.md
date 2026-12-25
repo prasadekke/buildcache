@@ -5,10 +5,28 @@ protocol added in Go 1.24. No BUILD files, no config beyond one environment
 variable — the go command already computes its own action graph and
 content hashes; this just gives it somewhere shared to put the results.
 
+On a new commit, builds took 50% less time than with no cache for Caddy, 84%
+less for Prometheus, and 6% less for Kubernetes, where a dependency update
+forced most of it to be rebuilt. See the [benchmarks](#benchmarks), including
+where other tools win.
+
+## Quick start
+
+Try it on one machine:
+
+```bash
+go install github.com/prasadekke/buildcache/cmd/...@latest
+export GOCACHEPROG="$(go env GOPATH)/bin/cacheprog -stats"
+go build ./...   # fills the cache; go test uses it too
 ```
-GOCACHEPROG="/path/to/cacheprog" go build ./...
-GOCACHEPROG="/path/to/cacheprog" go test ./...   # same cache, no extra setup
-```
+
+To share the cache, run `cacheserver` on a machine near your builds and
+connect to it [over mTLS](#usage).
+
+**Sharing a cache between machines? Build with `-trimpath`** (for example
+`export GOFLAGS=-trimpath`). Without it, the go command includes each
+package's directory in its cache key, so your own packages only hit when
+every machine checks the repo out at the same absolute path.
 
 Requires Go **1.24+** for the invoking `go` command (that's what defines
 `GOCACHEPROG`). `buildcache` itself builds with any reasonably modern Go
@@ -23,10 +41,13 @@ sidesteps the problem: the compiler already knows its own action graph, so
 an external cache only has to answer "have you seen this key?" — no BUILD
 files, no graph inference.
 
-Go is the starting point, not the only target: Gradle/JVM and Turborepo/Nx
-both have their own remote-cache protocols that could sit on the same CAS
-backend behind an HTTP frontend; Rust would need a `RUSTC_WRAPPER`-based
-frontend instead, since Cargo has no equivalent extension point.
+Go is the starting point, not the only target. Gradle, Turborepo and Nx each
+define an HTTP remote-cache protocol, so each could get its own frontend on
+the same storage backend. Rust is different: stable Cargo has no equivalent
+of `GOCACHEPROG`. It tracks what needs rebuilding internally, but gives an
+external cache no way to look up or store results. Rust would need a
+`RUSTC_WRAPPER`-based frontend that hashes compiler inputs itself, the way
+sccache does.
 
 ## Status
 
@@ -74,6 +95,9 @@ frontend instead, since Cargo has no equivalent extension point.
       the object's bytes inline instead
       ([`internal/cas.InlineGetBodies`](internal/cas/inline.go)) and
       `internal/cas/tiered` writes them straight into its local tier.
+      Bodies cross the network as raw bytes, compressed when that's worth
+      it: the uploading client compresses once, `cacheserver` keeps that copy
+      next to the original (counted by eviction) and serves it as is.
       Inline bodies are checked against their `OutputID` (the go command
       always sets it to the content's SHA-256), and `cacheserver` rejects
       any `put` whose body doesn't match, on either transport.
@@ -83,26 +107,56 @@ frontend instead, since Cargo has no equivalent extension point.
 
 ## Benchmarks
 
-> **⚠️ Unverified.** The table below has no script or raw data behind it
-> anywhere in this repo, and its provenance isn't confirmed. Don't cite
-> it. A reproducible harness now exists at [`bench/`](bench/) — see
-> `bench/README.md` for methodology and how to regenerate this section
-> with real, committed, auditable data.
+Measured on 24 and 25 December 2026 on two AWS `m6i.2xlarge` machines (8 vCPU,
+32 GB) in one availability zone, one building and one running `cacheserver`.
+Every run starts like a fresh CI machine, with an empty local cache. Times
+are average seconds, including any cache restore and save.
 
-Measured against [caddyserver/caddy](https://github.com/caddyserver/caddy)
-(47 packages), `go build ./...`:
+**A new commit** (cache filled from 10 commits earlier), `go build ./...`,
+5 runs each:
 
-| Scenario | Wall time |
-|---|---|
-| Cold, no cache at all (today's reality on a fresh CI runner) | 1m 15s |
-| buildcache, fresh machine + a teammate's pre-warmed shared cache | 17.0s ± 3.3s |
-| Go's own local `GOCACHE`, warm, same-machine rebuild (the ceiling) | 16.9s ± 2.3s |
+| | Caddy v2.11.4 | Prometheus v3.14.0 | Kubernetes v1.36.4 |
+|---|---|---|---|
+| No cache | 39.0 | 161.0 | 182.5 |
+| **buildcache** | **19.5** | **25.1** | **171.1** |
+| gobuildcache (S3 Express) | 20.6 | 26.1 | 177.4 |
+| vearutop/gocacheprog | 21.3 | 28.1 | 213.1 |
+| `GOCACHE` archive in S3 | 22.7 | 29.7 | 178.3 |
+| platacard/cacheprog (S3) | 23.7 | 38.5 | 194.4 |
+| Go's local cache, same machine | 20.0 | 22.7 | 160.1 |
 
-(Warm numbers are mean ± stddev over 5 interleaved trials each — the two
-are statistically tied, not a real ranking.) A machine that has *never
-built this repo* lands within noise of a machine that's already fully
-warmed up locally, just by fetching from the shared cache instead of
-recompiling from scratch. That's the ~4.4x win in one row.
+**The same commit again**, the best case for any cache (5 runs each, or 3
+where marked \*):
+
+| | Caddy build | Caddy tests | Prometheus build | Prometheus tests\* | Kubernetes build\* |
+|---|---|---|---|---|---|
+| No cache | 39.0 | 52.4 | 160.6 | 275.4 | 182.3 |
+| **buildcache** | **5.0** | **4.9** | **12.1** | **100.2** | **55.3** |
+| gobuildcache (S3 Express) | 6.1 | 7.7 | 12.9 | 101.6 | 58.4 |
+| `GOCACHE` archive in S3 | 6.6 | 6.2 | 13.1 | 100.4 | 56.8 |
+| vearutop/gocacheprog | 7.3 | 11.8 | 15.4 | 106.6 | 98.6 |
+| platacard/cacheprog (S3) | 13.4 | 23.0 | 26.1 | 130.4 | 100.0 |
+| Go's local cache, same machine | 8.3 | 5.1 | 15.1 | 100.7 | 54.1 |
+
+What to take from it:
+
+- On a new commit buildcache was the fastest remote cache on all three, by
+  4-5% over gobuildcache. How much has to be rebuilt matters far more than
+  which cache you use.
+- **A cache helps little after a widely used dependency changes.** The
+  Kubernetes commits include a `golang.org/x` update, so only 31% of lookups
+  hit, and two of the caches were slower than having none.
+- The archive's new-commit times include saving a new archive (2 to 11 s).
+  If your setup skips that, it beats buildcache on Kubernetes (166.9 s).
+- **Keep the server close.** With 40 ms of added delay, the same-commit Caddy
+  build took 19.0 s with buildcache and 8.1 s with a plain S3 archive.
+- The Prometheus test times are a tie, except for vearutop and platacard.
+- buildcache and vearutop had a dedicated server, with a warm page cache;
+  the S3 tools need none. Go modules were already downloaded for everyone,
+  and only one machine used the cache at a time.
+- Go's local cache was read from a cold disk, so it isn't an upper bound.
+
+The [raw data](bench/results/) and [method](bench/README.md) are in the repo.
 
 One thing worth knowing going in: `GOCACHE` and `GOCACHEPROG` are mutually
 exclusive in the go command itself (`cmd/go/internal/cache/default.go`) —

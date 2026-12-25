@@ -1,0 +1,4 @@
+$ go build ./...
+starting at dir /home/ubuntu/work/prometheus/seed-local/vearutop
+2026/12/24 18:19:58 preload starting: commit="98cbdb546b1e64cc2967e9a9b80e107b1bc88097" changes_id="bench" build_type="" base_commit="98cbdb546b1e64cc2967e9a9b80e107b1bc88097" parent_commit="" max_size=1000000
+2026/12/24 18:19:58 preload done: sources=none items=0 bytes=428B uncompressed_bytes=0B duration=4.347188ms queue_wait=296ns prepare_time=213.66µs total_time=213.956µs

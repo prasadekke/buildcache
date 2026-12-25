@@ -1,0 +1,72 @@
+=== 16:14:50 caddy-rtt40 --workloads same --tools buildcache,gobuildcache,tarball,platacard,vearutop --rtt-ms 40
+[caddy-rtt40] same: go build ./... (seed e2eee6a7fc -> e2eee6a7fc)
+  seeded buildcache: 38.7s exit=0
+  seeded gobuildcache: 39.1s exit=0
+  seeded tarball: 34.3s exit=0
+  seeded platacard: 38.8s exit=0
+  seeded vearutop: 38.9s exit=0
+  same #1 buildcache    total=   23.15s go=   23.15s exit=0 failed=0
+  same #1 gobuildcache  total=   21.00s go=   21.00s exit=0 failed=0
+  same #1 tarball       total=    8.15s go=    3.92s exit=0 failed=0
+  same #1 platacard     total=   29.97s go=   29.97s exit=0 failed=0
+  same #1 vearutop      total=   13.54s go=   13.00s exit=0 failed=0
+  same #2 gobuildcache  total=   21.05s go=   21.05s exit=0 failed=0
+  same #2 tarball       total=    8.01s go=    3.89s exit=0 failed=0
+  same #2 platacard     total=   28.73s go=   28.73s exit=0 failed=0
+  same #2 vearutop      total=   14.08s go=   13.54s exit=0 failed=0
+  same #2 buildcache    total=   22.90s go=   22.90s exit=0 failed=0
+  same #3 tarball       total=    8.02s go=    3.89s exit=0 failed=0
+  same #3 platacard     total=   28.85s go=   28.85s exit=0 failed=0
+  same #3 vearutop      total=   13.74s go=   13.20s exit=0 failed=0
+  same #3 buildcache    total=   22.95s go=   22.95s exit=0 failed=0
+  same #3 gobuildcache  total=   21.01s go=   21.01s exit=0 failed=0
+  same #4 platacard     total=   28.76s go=   28.76s exit=0 failed=0
+  same #4 vearutop      total=   14.05s go=   13.51s exit=0 failed=0
+  same #4 buildcache    total=   22.95s go=   22.95s exit=0 failed=0
+  same #4 gobuildcache  total=   20.91s go=   20.91s exit=0 failed=0
+  same #4 tarball       total=    8.12s go=    3.90s exit=0 failed=0
+  same #5 vearutop      total=   14.05s go=   13.50s exit=0 failed=0
+  same #5 buildcache    total=   22.78s go=   22.78s exit=0 failed=0
+  same #5 gobuildcache  total=   20.85s go=   20.85s exit=0 failed=0
+  same #5 tarball       total=    8.09s go=    3.90s exit=0 failed=0
+  same #5 platacard     total=   28.88s go=   28.88s exit=0 failed=0
+=== 16:27:21 caddy --workloads same,next,test
+[caddy] same: go build ./... (seed e2eee6a7fc -> e2eee6a7fc)
+  seeded gocache: 37.4s exit=0
+  seeded tarball: 34.3s exit=0
+  seeded buildcache: 35.9s exit=0
+  seeded gobuildcache: 39.0s exit=0
+  seeded platacard: 38.4s exit=0
+  seeded vearutop: 38.6s exit=0
+  same #1 none          total=   39.93s go=   39.93s exit=0 failed=0
+  same #1 gocache       total=    8.29s go=    8.29s exit=0 failed=0
+  same #1 tarball       total=    6.68s go=    4.02s exit=0 failed=0
+  same #1 buildcache    total=    5.97s go=    5.97s exit=0 failed=0
+  same #1 gobuildcache  total=    5.90s go=    5.90s exit=0 failed=0
+  same #1 platacard     total=   14.71s go=   14.71s exit=0 failed=0
+  same #1 vearutop      total=    7.39s go=    6.84s exit=0 failed=0
+Traceback (most recent call last):
+  File "/home/ubuntu/buildcache/bench/compare.py", line 290, in <module>
+    bench.main()
+  File "/home/ubuntu/buildcache/bench/compare.py", line 261, in main
+    self.trial(t, wl, n, i, head, wl["base"], meta)
+  File "/home/ubuntu/buildcache/bench/compare.py", line 205, in trial
+    sh(["cp", "-Rp", self.work / "seed-local" / "gocache", local])
+  File "/home/ubuntu/buildcache/bench/compare.py", line 27, in sh
+    return subprocess.run([str(a) for a in args], text=True, **kw)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/subprocess.py", line 550, in run
+    stdout, stderr = process.communicate(input, timeout=timeout)
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/subprocess.py", line 1201, in communicate
+    self.wait()
+  File "/usr/lib/python3.12/subprocess.py", line 1264, in wait
+    return self._wait(timeout=timeout)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/subprocess.py", line 2053, in _wait
+    (pid, sts) = self._try_wait(0)
+                 ^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/subprocess.py", line 2011, in _try_wait
+    (pid, sts) = os.waitpid(self.pid, wait_flags)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+KeyboardInterrupt

@@ -7,7 +7,9 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"sync"
 	"testing"
+	"time"
 
 	"github.com/prasadekke/buildcache/internal/cas"
 	"github.com/prasadekke/buildcache/internal/cas/tiered"
@@ -20,13 +22,16 @@ type fakeStore struct {
 	putFunc  func(actionID, outputID []byte, body io.Reader, size int64) (string, error)
 	closeErr error
 
+	mu       sync.Mutex // guards the counts: uploads run concurrently
 	getCalls int
 	putCalls int
 	closed   bool
 }
 
 func (f *fakeStore) Get(actionID []byte) (cas.Entry, bool, error) {
+	f.mu.Lock()
 	f.getCalls++
+	f.mu.Unlock()
 	if f.getFunc != nil {
 		return f.getFunc(actionID)
 	}
@@ -34,7 +39,9 @@ func (f *fakeStore) Get(actionID []byte) (cas.Entry, bool, error) {
 }
 
 func (f *fakeStore) Put(actionID, outputID []byte, body io.Reader, size int64) (string, error) {
+	f.mu.Lock()
 	f.putCalls++
+	f.mu.Unlock()
 	if f.putFunc != nil {
 		return f.putFunc(actionID, outputID, body, size)
 	}
@@ -354,7 +361,9 @@ type fetchingStore struct {
 }
 
 func (f *fetchingStore) Fetch(actionID []byte) (cas.Entry, io.Reader, bool, error) {
+	f.mu.Lock()
 	f.getCalls++
+	f.mu.Unlock()
 	return f.fetchFunc(actionID)
 }
 
@@ -463,5 +472,37 @@ func TestClose_DrainsQueuedUploads(t *testing.T) {
 	// A Put after Close mustn't panic on the closed queue.
 	if _, err := s.Put([]byte("b"), []byte("out"), bytes.NewReader([]byte("x")), 1); err != nil {
 		t.Fatalf("Put after Close: %v", err)
+	}
+}
+
+// TestUploadsRunConcurrently: remote.Put only returns once several uploads
+// are inside it together.
+func TestUploadsRunConcurrently(t *testing.T) {
+	const n = 8
+	dir := t.TempDir()
+	local := &fakeStore{putFunc: func(actionID, _ []byte, body io.Reader, _ int64) (string, error) {
+		p := filepath.Join(dir, string(actionID))
+		b, _ := io.ReadAll(body)
+		return p, os.WriteFile(p, b, 0o644)
+	}}
+	var arrived sync.WaitGroup
+	arrived.Add(n)
+	remote := &fakeStore{putFunc: func([]byte, []byte, io.Reader, int64) (string, error) {
+		arrived.Done()
+		arrived.Wait()
+		return "/remote/path", nil
+	}}
+	s := &tiered.Store{Local: local, Remote: remote}
+	for i := range n {
+		if _, err := s.Put([]byte(fmt.Sprintf("a%d", i)), []byte("out"), bytes.NewReader([]byte("x")), 1); err != nil {
+			t.Fatalf("Put: %v", err)
+		}
+	}
+	done := make(chan struct{})
+	go func() { s.Close(); close(done) }()
+	select {
+	case <-done:
+	case <-time.After(5 * time.Second):
+		t.Fatal("uploads are not running concurrently")
 	}
 }
