@@ -1,0 +1,141 @@
+$ go test -short ./...
+ok  	github.com/prometheus/prometheus/cmd/prometheus	16.034s
+ok  	github.com/prometheus/prometheus/cmd/promtool	2.420s
+ok  	github.com/prometheus/prometheus/config	0.193s
+ok  	github.com/prometheus/prometheus/discovery	1.073s
+ok  	github.com/prometheus/prometheus/discovery/aws	0.046s
+ok  	github.com/prometheus/prometheus/discovery/azure	0.019s
+ok  	github.com/prometheus/prometheus/discovery/consul	1.036s
+ok  	github.com/prometheus/prometheus/discovery/digitalocean	0.034s
+ok  	github.com/prometheus/prometheus/discovery/dns	0.014s
+ok  	github.com/prometheus/prometheus/discovery/eureka	0.021s
+ok  	github.com/prometheus/prometheus/discovery/file	2.338s
+?   	github.com/prometheus/prometheus/discovery/gce	[no test files]
+ok  	github.com/prometheus/prometheus/discovery/hetzner	0.023s
+ok  	github.com/prometheus/prometheus/discovery/http	0.025s
+?   	github.com/prometheus/prometheus/discovery/install	[no test files]
+ok  	github.com/prometheus/prometheus/discovery/ionos	0.024s
+ok  	github.com/prometheus/prometheus/discovery/kubernetes	6.556s
+ok  	github.com/prometheus/prometheus/discovery/linode	0.013s
+ok  	github.com/prometheus/prometheus/discovery/marathon	0.009s
+ok  	github.com/prometheus/prometheus/discovery/moby	1.267s
+ok  	github.com/prometheus/prometheus/discovery/nomad	0.007s
+ok  	github.com/prometheus/prometheus/discovery/oci	0.012s
+ok  	github.com/prometheus/prometheus/discovery/openstack	0.023s
+ok  	github.com/prometheus/prometheus/discovery/outscale	0.012s
+ok  	github.com/prometheus/prometheus/discovery/ovhcloud	0.008s
+ok  	github.com/prometheus/prometheus/discovery/puppetdb	0.013s
+ok  	github.com/prometheus/prometheus/discovery/refresh	0.010s
+ok  	github.com/prometheus/prometheus/discovery/scaleway	0.010s
+ok  	github.com/prometheus/prometheus/discovery/stackit	0.128s
+ok  	github.com/prometheus/prometheus/discovery/targetgroup	0.003s
+ok  	github.com/prometheus/prometheus/discovery/triton	0.022s
+ok  	github.com/prometheus/prometheus/discovery/uyuni	0.013s
+ok  	github.com/prometheus/prometheus/discovery/vultr	0.010s
+ok  	github.com/prometheus/prometheus/discovery/xds	1.025s
+ok  	github.com/prometheus/prometheus/discovery/zookeeper	0.006s
+ok  	github.com/prometheus/prometheus/documentation/examples/custom-sd/adapter	0.038s
+?   	github.com/prometheus/prometheus/documentation/examples/custom-sd/adapter-usage	[no test files]
+?   	github.com/prometheus/prometheus/model/exemplar	[no test files]
+ok  	github.com/prometheus/prometheus/model/histogram	0.011s
+ok  	github.com/prometheus/prometheus/model/labels	0.629s
+ok  	github.com/prometheus/prometheus/model/metadata	0.003s
+ok  	github.com/prometheus/prometheus/model/relabel	0.006s
+ok  	github.com/prometheus/prometheus/model/rulefmt	0.010s
+ok  	github.com/prometheus/prometheus/model/textparse	0.102s
+?   	github.com/prometheus/prometheus/model/timestamp	[no test files]
+?   	github.com/prometheus/prometheus/model/value	[no test files]
+ok  	github.com/prometheus/prometheus/notifier	0.262s
+?   	github.com/prometheus/prometheus/plugins	[no test files]
+?   	github.com/prometheus/prometheus/prompb	[no test files]
+ok  	github.com/prometheus/prometheus/prompb/io/prometheus/client	0.010s
+ok  	github.com/prometheus/prometheus/prompb/io/prometheus/write/v2	0.009s
+ok  	github.com/prometheus/prometheus/prompb/rwcommon	0.005s
+ok  	github.com/prometheus/prometheus/promql	16.924s
+ok  	github.com/prometheus/prometheus/promql/parser	3.270s
+?   	github.com/prometheus/prometheus/promql/parser/posrange	[no test files]
+ok  	github.com/prometheus/prometheus/promql/promqltest	1.827s
+?   	github.com/prometheus/prometheus/promql/promqltest/cmd/migrate	[no test files]
+ok  	github.com/prometheus/prometheus/rules	20.748s
+ok  	github.com/prometheus/prometheus/schema	0.010s
+ok  	github.com/prometheus/prometheus/scrape	29.927s
+ok  	github.com/prometheus/prometheus/storage	0.122s
+ok  	github.com/prometheus/prometheus/storage/remote	22.823s
+ok  	github.com/prometheus/prometheus/storage/remote/azuread	4.015s
+?   	github.com/prometheus/prometheus/storage/remote/googleiam	[no test files]
+ok  	github.com/prometheus/prometheus/storage/remote/otlptranslator/prometheusremotewrite	0.031s
+ok  	github.com/prometheus/prometheus/template	0.009s
+ok  	github.com/prometheus/prometheus/tracing	0.010s
+ok  	github.com/prometheus/prometheus/tsdb	113.727s
+ok  	github.com/prometheus/prometheus/tsdb/agent	35.837s
+ok  	github.com/prometheus/prometheus/tsdb/chunkenc	0.281s
+ok  	github.com/prometheus/prometheus/tsdb/chunks	7.612s
+?   	github.com/prometheus/prometheus/tsdb/compression	[no test files]
+?   	github.com/prometheus/prometheus/tsdb/encoding	[no test files]
+ok  	github.com/prometheus/prometheus/tsdb/fileutil	0.054s
+ok  	github.com/prometheus/prometheus/tsdb/goversion	0.005s
+ok  	github.com/prometheus/prometheus/tsdb/index	6.908s
+ok  	github.com/prometheus/prometheus/tsdb/record	0.051s
+ok  	github.com/prometheus/prometheus/tsdb/tombstones	0.013s
+ok  	github.com/prometheus/prometheus/tsdb/tsdbutil	0.008s
+ok  	github.com/prometheus/prometheus/tsdb/wlog	57.341s
+ok  	github.com/prometheus/prometheus/util/almost	0.003s
+ok  	github.com/prometheus/prometheus/util/annotations	0.006s
+ok  	github.com/prometheus/prometheus/util/compression	0.014s
+ok  	github.com/prometheus/prometheus/util/convertnhcb	0.005s
+?   	github.com/prometheus/prometheus/util/documentcli	[no test files]
+?   	github.com/prometheus/prometheus/util/features	[no test files]
+ok  	github.com/prometheus/prometheus/util/fmtutil	0.004s
+ok  	github.com/prometheus/prometheus/util/fuzzing	0.139s
+?   	github.com/prometheus/prometheus/util/gate	[no test files]
+ok  	github.com/prometheus/prometheus/util/httputil	0.023s
+?   	github.com/prometheus/prometheus/util/jsonutil	[no test files]
+ok  	github.com/prometheus/prometheus/util/junitxml	0.002s
+ok  	github.com/prometheus/prometheus/util/kahansum	0.005s
+ok  	github.com/prometheus/prometheus/util/logging	0.206s
+ok  	github.com/prometheus/prometheus/util/namevalidationutil	0.004s
+ok  	github.com/prometheus/prometheus/util/netconnlimit	0.612s
+ok  	github.com/prometheus/prometheus/util/notifications	0.305s
+?   	github.com/prometheus/prometheus/util/osutil	[no test files]
+ok  	github.com/prometheus/prometheus/util/pool	0.004s
+ok  	github.com/prometheus/prometheus/util/runtime	0.005s
+?   	github.com/prometheus/prometheus/util/runutil	[no test files]
+ok  	github.com/prometheus/prometheus/util/stats	0.014s
+ok  	github.com/prometheus/prometheus/util/strutil	0.010s
+?   	github.com/prometheus/prometheus/util/testrecord	[no test files]
+ok  	github.com/prometheus/prometheus/util/teststorage	0.011s
+?   	github.com/prometheus/prometheus/util/testutil	[no test files]
+ok  	github.com/prometheus/prometheus/util/testwal	0.012s
+?   	github.com/prometheus/prometheus/util/treecache	[no test files]
+ok  	github.com/prometheus/prometheus/util/zeropool	0.124s
+ok  	github.com/prometheus/prometheus/web	2.857s
+?   	github.com/prometheus/prometheus/web/api/testhelpers	[no test files]
+ok  	github.com/prometheus/prometheus/web/api/v1	6.022s
+?   	github.com/prometheus/prometheus/web/ui	[no test files]
+Cache statistics:
+  GET operations: 4408 (hits: 0, misses: 4408, hit rate: 0.0%)
+    Local cache hits: 0 (0.0% of GETs)
+    Backend cache hits: 0 (0.0% of GETs)
+    Duplicate GETs: 0 (0.0% of GETs)
+    Deduplicated GETs (singleflight): 0 (0.0% of GETs)
+    Backend bytes read: 0 B
+  PUT operations: 9932
+    Duplicate PUTs: 4317 (43.5% of PUTs)
+    Deduplicated PUTs (singleflight): 0 (0.0% of PUTs)
+    Backend bytes written: 835.16 MB
+  Total operations: 14340
+  Unique action IDs: 10023
+  Total backend bytes transferred: 835.16 MB
+
+Compression statistics:
+  Compression (PUT): 3.44 GB -> 835.16 MB (23.7%, saved 2.62 GB)
+
+Latency quantiles (ms):
+  get_overall (n=4408): min=1.70ms p50=3.10ms p90=8.25ms p95=15.96ms p99=36.24ms max=96.55ms
+  put_local_cache_check (n=9932): min=0.00ms p50=0.02ms p90=0.03ms p95=0.04ms p99=0.06ms max=8.59ms
+  put_local_cache_write (n=9932): min=0.04ms p50=0.10ms p90=0.34ms p95=0.75ms p99=4.53ms max=56.27ms
+  put_compression (n=5287): min=0.00ms p50=0.05ms p90=10.49ms p95=19.89ms p99=70.11ms max=518.09ms
+  put_backend (n=9932): min=0.00ms p50=0.01ms p90=3.86ms p95=12.06ms p99=43.38ms max=528.56ms
+  put_overall (n=9932): min=0.08ms p50=0.20ms p90=4.90ms p95=14.15ms p99=49.90ms max=671.94ms
+  get_local_cache_check (n=4408): min=0.01ms p50=0.02ms p90=0.03ms p95=0.04ms p99=0.06ms max=10.91ms
+  get_backend (n=4408): min=1.67ms p50=2.97ms p90=7.61ms p95=15.03ms p99=36.24ms max=96.55ms

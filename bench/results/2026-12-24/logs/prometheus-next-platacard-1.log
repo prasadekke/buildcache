@@ -1,0 +1,8 @@
+$ go build ./...
+time="2026-12-24 18:27:28" level=INFO msg="GOMEMLIMIT is updated" package=github.com/KimMachineGun/automemlimit/memlimit GOMEMLIMIT=29776328294 previous=9223372036854775807
+time="2026-12-24 18:27:28" level=INFO msg="Configuring S3 storage" region=us-east-1 forcePathStyle=false bucket=buildcache-bench-71364498 prefix=platacard/ expiration=0s endpoint="" credentialsEndpoint="" excludeHeadersFromSigning=[]
+time="2026-12-24 18:27:28" level=INFO msg="Configuring disk storage" root=/home/ubuntu/work/prometheus/trial-local
+time="2026-12-24 18:27:28" level=INFO msg="Starting cacheprog"
+time="2026-12-24 18:28:07" level=INFO msg="Stopping server"
+time="2026-12-24 18:28:07" level=INFO msg="Server stopped"
+time="2026-12-24 18:28:07" level=INFO msg="cacheprog statistics" get_calls=3667 get_hits=3510 get_hit_ratio=0.96 put_calls=235

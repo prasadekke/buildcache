@@ -91,26 +91,50 @@ frontend instead, since Cargo has no equivalent extension point.
 
 ## Benchmarks
 
-> **⚠️ Unverified.** The table below has no script or raw data behind it
-> anywhere in this repo, and its provenance isn't confirmed. Don't cite
-> it. A reproducible harness now exists at [`bench/`](bench/) — see
-> `bench/README.md` for methodology and how to regenerate this section
-> with real, committed, auditable data.
+Measured on 24 December 2026 on two AWS `m6i.2xlarge` machines (8 vCPU,
+32 GB) in one availability zone, one building and one running `cacheserver`.
+Every run starts like a fresh CI machine, with an empty local cache. Times
+are average seconds, including any cache restore and save.
 
-Measured against [caddyserver/caddy](https://github.com/caddyserver/caddy)
-(47 packages), `go build ./...`:
+**A new commit** (cache filled from 10 commits earlier), `go build ./...`,
+5 runs each:
 
-| Scenario | Wall time |
-|---|---|
-| Cold, no cache at all (today's reality on a fresh CI runner) | 1m 15s |
-| buildcache, fresh machine + a teammate's pre-warmed shared cache | 17.0s ± 3.3s |
-| Go's own local `GOCACHE`, warm, same-machine rebuild (the ceiling) | 16.9s ± 2.3s |
+| | Caddy v2.11.4 | Prometheus v3.14.0 |
+|---|---|---|
+| No cache | 39.0 | 161.0 |
+| **buildcache** | **19.5** | **25.1** |
+| gobuildcache (S3 Express) | 20.6 | 26.1 |
+| vearutop/gocacheprog | 21.3 | 28.1 |
+| `GOCACHE` archive in S3 | 22.7 | 29.7 |
+| platacard/cacheprog (S3) | 23.7 | 38.5 |
+| Go's local cache, same machine | 20.0 | 22.7 |
 
-(Warm numbers are mean ± stddev over 5 interleaved trials each — the two
-are statistically tied, not a real ranking.) A machine that has *never
-built this repo* lands within noise of a machine that's already fully
-warmed up locally, just by fetching from the shared cache instead of
-recompiling from scratch. That's the ~4.4x win in one row.
+**The same commit again**, the best case for any cache:
+
+| | Caddy build | Caddy tests | Prometheus build | Prometheus tests (3 runs) |
+|---|---|---|---|---|
+| No cache | 39.0 | 52.4 | 160.6 | 275.4 |
+| **buildcache** | **5.0** | **4.9** | **12.1** | **100.2** |
+| gobuildcache (S3 Express) | 6.1 | 7.7 | 12.9 | 101.6 |
+| `GOCACHE` archive in S3 | 6.6 | 6.2 | 13.1 | 100.4 |
+| vearutop/gocacheprog | 7.3 | 11.8 | 15.4 | 106.6 |
+| platacard/cacheprog (S3) | 13.4 | 23.0 | 26.1 | 130.4 |
+| Go's local cache, same machine | 8.3 | 5.1 | 15.1 | 100.7 |
+
+What to take from it:
+
+- On a new commit buildcache was 4-5% faster than the next remote cache.
+  Having a remote cache at all matters far more than which one.
+- **Keep the server close.** With 40 ms of added delay, the same-commit Caddy
+  build took 19.0 s with buildcache and 8.1 s with a plain S3 archive.
+- The Prometheus test times are a tie, except for vearutop and platacard.
+- buildcache and vearutop had a dedicated server, with a warm page cache;
+  the S3 tools need none. Go modules were already downloaded for everyone,
+  and only one machine used the cache at a time.
+- Go's local cache was read from a cold disk, so it isn't an upper bound.
+
+The [raw data](bench/results/2026-12-24/) and
+[method](bench/README.md) are in the repo.
 
 One thing worth knowing going in: `GOCACHE` and `GOCACHEPROG` are mutually
 exclusive in the go command itself (`cmd/go/internal/cache/default.go`) —

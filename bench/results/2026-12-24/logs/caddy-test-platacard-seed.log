@@ -1,0 +1,55 @@
+$ go test -short ./...
+time="2026-12-24 17:12:46" level=INFO msg="GOMEMLIMIT is updated" package=github.com/KimMachineGun/automemlimit/memlimit GOMEMLIMIT=29776328294 previous=9223372036854775807
+time="2026-12-24 17:12:46" level=INFO msg="Configuring S3 storage" region=us-east-1 forcePathStyle=false bucket=buildcache-bench-71364498 prefix=platacard/ expiration=0s endpoint="" credentialsEndpoint="" excludeHeadersFromSigning=[]
+time="2026-12-24 17:12:46" level=INFO msg="Configuring disk storage" root=/home/ubuntu/work/caddy/seed-local/platacard
+time="2026-12-24 17:12:46" level=INFO msg="Starting cacheprog"
+ok  	github.com/caddyserver/caddy/v2	0.164s
+?   	github.com/caddyserver/caddy/v2/caddyconfig	[no test files]
+ok  	github.com/caddyserver/caddy/v2/caddyconfig/caddyfile	0.045s
+ok  	github.com/caddyserver/caddy/v2/caddyconfig/httpcaddyfile	0.041s
+ok  	github.com/caddyserver/caddy/v2/caddytest	0.088s
+ok  	github.com/caddyserver/caddy/v2/caddytest/integration	0.380s
+ok  	github.com/caddyserver/caddy/v2/cmd	0.019s
+?   	github.com/caddyserver/caddy/v2/cmd/caddy	[no test files]
+?   	github.com/caddyserver/caddy/v2/internal	[no test files]
+?   	github.com/caddyserver/caddy/v2/internal/filesystems	[no test files]
+ok  	github.com/caddyserver/caddy/v2/internal/metrics	0.008s
+?   	github.com/caddyserver/caddy/v2/internal/testmocks	[no test files]
+?   	github.com/caddyserver/caddy/v2/modules/caddyevents	[no test files]
+?   	github.com/caddyserver/caddy/v2/modules/caddyevents/eventsconfig	[no test files]
+?   	github.com/caddyserver/caddy/v2/modules/caddyfs	[no test files]
+ok  	github.com/caddyserver/caddy/v2/modules/caddyhttp	0.121s
+ok  	github.com/caddyserver/caddy/v2/modules/caddyhttp/caddyauth	0.048s
+ok  	github.com/caddyserver/caddy/v2/modules/caddyhttp/encode	0.029s
+?   	github.com/caddyserver/caddy/v2/modules/caddyhttp/encode/brotli	[no test files]
+?   	github.com/caddyserver/caddy/v2/modules/caddyhttp/encode/gzip	[no test files]
+?   	github.com/caddyserver/caddy/v2/modules/caddyhttp/encode/zstd	[no test files]
+ok  	github.com/caddyserver/caddy/v2/modules/caddyhttp/fileserver	0.092s
+ok  	github.com/caddyserver/caddy/v2/modules/caddyhttp/headers	0.021s
+?   	github.com/caddyserver/caddy/v2/modules/caddyhttp/intercept	[no test files]
+?   	github.com/caddyserver/caddy/v2/modules/caddyhttp/logging	[no test files]
+ok  	github.com/caddyserver/caddy/v2/modules/caddyhttp/map	0.022s
+?   	github.com/caddyserver/caddy/v2/modules/caddyhttp/proxyprotocol	[no test files]
+ok  	github.com/caddyserver/caddy/v2/modules/caddyhttp/push	0.015s
+?   	github.com/caddyserver/caddy/v2/modules/caddyhttp/requestbody	[no test files]
+ok  	github.com/caddyserver/caddy/v2/modules/caddyhttp/reverseproxy	0.599s
+ok  	github.com/caddyserver/caddy/v2/modules/caddyhttp/reverseproxy/fastcgi	0.048s
+?   	github.com/caddyserver/caddy/v2/modules/caddyhttp/reverseproxy/forwardauth	[no test files]
+ok  	github.com/caddyserver/caddy/v2/modules/caddyhttp/rewrite	0.024s
+?   	github.com/caddyserver/caddy/v2/modules/caddyhttp/standard	[no test files]
+ok  	github.com/caddyserver/caddy/v2/modules/caddyhttp/templates	0.073s
+ok  	github.com/caddyserver/caddy/v2/modules/caddyhttp/tracing	0.034s
+ok  	github.com/caddyserver/caddy/v2/modules/caddypki	0.018s
+ok  	github.com/caddyserver/caddy/v2/modules/caddypki/acmeserver	0.023s
+ok  	github.com/caddyserver/caddy/v2/modules/caddytls	0.058s
+?   	github.com/caddyserver/caddy/v2/modules/caddytls/distributedstek	[no test files]
+?   	github.com/caddyserver/caddy/v2/modules/caddytls/standardstek	[no test files]
+?   	github.com/caddyserver/caddy/v2/modules/filestorage	[no test files]
+?   	github.com/caddyserver/caddy/v2/modules/internal/network	[no test files]
+ok  	github.com/caddyserver/caddy/v2/modules/logging	0.089s
+ok  	github.com/caddyserver/caddy/v2/modules/metrics	0.011s
+?   	github.com/caddyserver/caddy/v2/modules/standard	[no test files]
+?   	github.com/caddyserver/caddy/v2/notify	[no test files]
+time="2026-12-24 17:13:39" level=INFO msg="Stopping server"
+time="2026-12-24 17:13:39" level=INFO msg="Server stopped"
+time="2026-12-24 17:13:39" level=INFO msg="cacheprog statistics" get_calls=2601 get_hits=0 get_hit_ratio=0.00 put_calls=5788

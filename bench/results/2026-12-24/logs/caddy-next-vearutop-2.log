@@ -1,0 +1,4 @@
+$ go build ./...
+starting at dir /home/ubuntu/work/caddy/trial-local
+2026/12/24 16:58:30 preload starting: commit="e2eee6a7fce366321294c9c2a79f3146891dcbdf" changes_id="bench" build_type="" base_commit="217a78582465e33498276aff83d9aaeb63a2f88a" parent_commit="" max_size=1000000
+2026/12/24 16:58:32 preload done: sources=changes,base items=1395 bytes=123.9MB uncompressed_bytes=502.7MB duration=1.261779486s queue_wait=388ns prepare_time=9.090219ms total_time=9.090607ms

@@ -1,0 +1,31 @@
+$ go build ./...
+Cache statistics:
+  GET operations: 3706 (hits: 3589, misses: 117, hit rate: 96.8%)
+    Local cache hits: 0 (0.0% of GETs)
+    Backend cache hits: 3589 (96.8% of GETs)
+    Duplicate GETs: 0 (0.0% of GETs)
+    Deduplicated GETs (singleflight): 0 (0.0% of GETs)
+    Backend bytes read: 689.38 MB
+  PUT operations: 117
+    Duplicate PUTs: 113 (96.6% of PUTs)
+    Deduplicated PUTs (singleflight): 0 (0.0% of PUTs)
+    Backend bytes written: 130.91 KB
+  Total operations: 3823
+  Unique action IDs: 3710
+  Total backend bytes transferred: 689.51 MB
+
+Compression statistics:
+  Compression (PUT): 292.72 KB -> 130.91 KB (44.7%, saved 161.81 KB)
+  Decompression (GET): 689.38 MB -> 2.85 GB (423.4% expansion)
+
+Latency quantiles (ms):
+  put_local_cache_write (n=117): min=0.07ms p50=0.08ms p90=0.10ms p95=0.10ms p99=0.11ms max=0.15ms
+  put_compression (n=113): min=0.00ms p50=0.01ms p90=0.24ms p95=1.54ms p99=1.80ms max=1.84ms
+  put_backend (n=117): min=0.01ms p50=0.02ms p90=0.25ms p95=1.57ms p99=1.84ms max=1.88ms
+  put_overall (n=117): min=0.10ms p50=0.13ms p90=0.45ms p95=1.70ms p99=1.99ms max=21.54ms
+  get_local_cache_check (n=3706): min=0.01ms p50=0.01ms p90=0.02ms p95=0.02ms p99=0.04ms max=0.73ms
+  get_backend (n=3706): min=1.95ms p50=4.53ms p90=5.00ms p95=5.21ms p99=7.17ms max=146.95ms
+  get_decompression (n=2039): min=0.00ms p50=0.16ms p90=2.12ms p95=3.94ms p99=63.44ms max=340.41ms
+  get_local_cache_write (n=3589): min=0.04ms p50=0.09ms p90=0.49ms p95=0.84ms p99=9.12ms max=49.90ms
+  get_overall (n=3706): min=1.99ms p50=4.90ms p90=7.46ms p95=10.07ms p99=77.49ms max=572.59ms
+  put_local_cache_check (n=117): min=0.00ms p50=0.01ms p90=0.01ms p95=0.02ms p99=0.03ms max=0.05ms

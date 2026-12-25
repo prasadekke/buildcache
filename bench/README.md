@@ -1,127 +1,112 @@
 # buildcache benchmarks
 
-Reproducible measurements of `buildcache` against real repos, run on a
-dedicated (not shared-tenant) cloud VM so results are comparable across
-runs and citable elsewhere.
+`compare.py` measures `buildcache` against other remote Go build caches on
+real repos. The latest run is [`results/2026-12-24/`](results/2026-12-24/):
+one JSON object per timed build in the `.jsonl` files, the full output of
+every build in `logs/`, and the machine and binary checksums in
+`machine.txt`. The root README has the summary tables.
 
-**Status: harness built and validated against a synthetic zero-dependency
-repo (see `results/synth-validation.csv`), not yet run against the real
-target repos.** That validation run is the first time in this project that
-an actual `go build` with `GOCACHEPROG` set was confirmed to engage
-`cacheprog`/`cacheserver` end-to-end — everything before it only tested the
-wire protocol directly via piped JSON, bypassing the real go command
-entirely. Results: 175/176 cache hits and a ~26x speedup for a fresh local
-dir talking to a pre-warmed shared cache vs. a cold build, with the local
-tier landing within ~10% of Go's own `GOCACHE` speed. That's real signal
-that the mechanism works, but it's a 3-package synthetic repo, not
-evidence about Caddy/Prometheus/Kubernetes-scale behavior — hence still
-needing the real runs below.
+`run.sh`, `summarize.py` and `results/synth-validation.csv` are the earlier
+harness, which only compared `buildcache` with itself.
 
-The `README.md` at the repo root currently has a benchmark table (Caddy,
-"5 interleaved trials") with no script or raw data behind it anywhere in
-the repo. Treat it as unverified until it's replaced by a run through this
-harness with its CSV committed alongside.
+## What is compared
 
-## Why a dedicated VM
+| Name | Setup |
+|---|---|
+| `none` | no cache at all |
+| `gocache` | Go's own `GOCACHE` directory, kept on the build machine |
+| `tarball` | `GOCACHE` archived to S3, restored before and saved after a build, like `actions/cache` |
+| `buildcache` | this project, `cacheserver` on the second machine |
+| `gobuildcache` | gobuildcache on S3 Express One Zone |
+| `platacard` | platacard/cacheprog on S3 Standard |
+| `vearutop` | vearutop/gocacheprog, its server on the second machine, no file size limit (`--vearutop-max-file-bytes 0`) |
 
-A laptop or a shared/burstable cloud instance introduces noise (thermal
-throttling, other tenants' CPU steal) that shows up as variance in the
-numbers, especially for the tight "warm" comparisons where the two
-scenarios being compared are expected to be close. A dedicated-vCPU
-instance removes the noisy-neighbor variable and gives a machine spec
-that's meaningful to publish alongside the numbers.
+| Workload | What it does |
+|---|---|
+| `same` | `go build ./...` on the commit that filled the cache |
+| `next` | `go build ./...` after filling the cache from 10 first-parent commits earlier |
+| `test` | `go test -short ./...` on the commit that filled the cache |
 
-**Recommended**: Hetzner Cloud `CCX33` (8 dedicated vCPU / 32 GB RAM /
-NVMe), Ubuntu 24.04 LTS image, any region. Cheap enough that a full
-benchmark session costs well under $1 at hourly billing, and dedicated
-vCPUs are the reproducibility-relevant property, not the specific
-provider. An AWS `c6i.2xlarge` (8 vCPU, on-demand) in `us-east-1` is a
-reasonable alternative if you'd rather publish AWS-branded specs; either
-should be noted explicitly in the results writeup, since "vCPU count"
-alone doesn't fully capture reproducibility (Hetzner's dedicated vCPU line
-maps to genuinely reserved cores; AWS's do too for that instance family,
-but that's worth double-checking for whatever instance type you end up
-picking).
+Every trial starts like a fresh CI machine: empty local cache, dropped page
+cache, new modification times on every tracked file, and the remote cache
+reset to exactly what the seed build left. Tool order rotates between trials.
+Everything is built with `-trimpath`.
 
-VM setup, once provisioned:
+## The 2026-12-24 run
 
-```bash
-sudo apt-get update -qq
-sudo apt-get install -y -qq golang-1.24-go git python3
-export PATH=/usr/lib/go-1.24/bin:$PATH
-go version   # confirm 1.24+ -- GOCACHEPROG doesn't exist before that
+- Two `m6i.2xlarge` (8 vCPU, 32 GB) in us-east-1, zone `use1-az6`, Ubuntu
+  24.04, Go 1.26.5.
+- Caddy v2.11.4: all workloads, 5 trials. Prometheus v3.14.0: `same` and
+  `next` with 5 trials, `test` with 3.
+- buildcache was built from commit `b2c377c`'s code.
+- Caddy `same` was also run with 40 ms of delay added to everything the
+  client sends (`--rtt-ms 40`). buildcache's delayed trials were rerun about
+  20 minutes after the other tools', once compression was added. The earlier
+  ones, without compression, are in `before-compression/`.
+- **Kubernetes v1.36.4 has no results.** vearutop's optional timestamp step
+  fails on repos with symlinks to directories, and that stopped the harness
+  before any timed build. `compare.py` now records the failure and carries
+  on, but that fix hasn't been tried in a full run.
 
-git clone git@github.com:<you>/buildcache.git
-cd buildcache
-```
+## Running it again
 
-(If the repo isn't pushed anywhere yet, `scp`/`rsync` it to the VM
-instead.)
-
-## Pinned targets
-
-Real, current, tagged releases as of when this was written (2026-09-07) --
-re-verify these still resolve before a real run; don't blindly reuse an
-old tag months later without checking whether it still makes sense as
-"current."
-
-| Label | Repo | Tag | Size class |
-|---|---|---|---|
-| `caddy-small` | https://github.com/caddyserver/caddy | `v2.11.4` | small |
-| `prometheus-medium` | https://github.com/prometheus/prometheus | `v3.14.0` | medium |
-| `kubernetes-large` | https://github.com/kubernetes/kubernetes | `v1.36.4` | large |
-
-Kubernetes in particular: `go build ./...` here is a simplification, not
-a reproduction of Kubernetes' own multi-stage build system (which uses
-`make`, cross-compilation, and code generation steps this harness doesn't
-run). That's a deliberate scope decision to keep the comparison
-apples-to-apples across all three repos using one mechanism
-(`GOCACHEPROG`) rather than three different build systems -- state this
-plainly in any writeup, since a Kubernetes-familiar reader would otherwise
-reasonably ask why `make quick-release` numbers aren't here.
-
-## Running
+This creates billable AWS resources: two machines at $0.384 an hour each,
+plus storage. They terminate themselves after `MAX_MINUTES` (default 360),
+but the buckets, role and security group stay until you run `down`.
 
 ```bash
-./bench/run.sh https://github.com/caddyserver/caddy v2.11.4 caddy-small 5
-./bench/run.sh https://github.com/prometheus/prometheus v3.14.0 prometheus-medium 5
-./bench/run.sh https://github.com/kubernetes/kubernetes v1.36.4 kubernetes-large 5
+bench/aws.sh up ~/bench-state       # machines, buckets, role, security group
+bench/aws.sh status ~/bench-state
+bench/aws.sh down ~/bench-state     # deletes everything listed in the state file
 ```
 
-Each writes raw per-run data to `bench/results/<label>.csv` -- commit
-these alongside any summary numbers published anywhere, so the underlying
-measurements are always auditable, not just a table someone has to trust.
+Fetch the results before running `down`: it deletes the buckets too.
 
-Kubernetes' `cold_no_cache` scenario alone will likely take a long while
-(it's a genuinely large build); run it with `nohup`/`tmux` if the VM
-session might disconnect, e.g.:
+`certs.sh <outdir> <server-ip>` makes throwaway certificates for both
+machines, and `compare.py` drives `server.sh` on the server over SSH. Put the
+tools' binaries in one directory on each machine, then on the client:
 
 ```bash
-tmux new -s bench
-./bench/run.sh https://github.com/kubernetes/kubernetes v1.36.4 kubernetes-large 5
-# Ctrl-b d to detach, tmux attach -t bench to check back in
+python3 bench/compare.py https://github.com/caddyserver/caddy v2.11.4 caddy \
+    --work ~/work/caddy --bin ~/bin --certs ~/certs --out ~/results \
+    --server-host <server-ip> --server-ssh ubuntu@<server-ip> \
+    --server-work ~/srv --server-bench ~/buildcache/bench \
+    --server-bin ~/bin --server-certs ~/certs \
+    --tar-bucket <bucket> --express-bucket <express-bucket> \
+    --vearutop-max-file-bytes 0
 ```
 
-## Summarizing
+`python3 bench/compare.py --help` lists the rest, such as `--tools`,
+`--workloads` and `--trials`.
 
-```bash
-python3 bench/summarize.py bench/results/*.csv
-```
+## What compare.py's times leave out
 
-Prints a markdown table (mean, population stddev, mean hit rate per
-scenario) to stdout, and the pinned commit for each label to stderr for
-the methodology section of a writeup. It only reads the CSVs -- rerun
-freely, and keep the CSVs as the source of truth if the summary and a
-manual recheck of the raw numbers ever disagree.
+State these next to any numbers published from it:
 
-## What "done" looks like
+- **Go modules are already downloaded.** A real fresh runner also has to
+  fetch or restore those, whichever build cache it uses.
+- **The cache server is warm.** Only the client's page cache is dropped
+  before a trial. The buildcache and vearutop servers have just had their
+  store restored, so they probably serve much of it from memory.
+- **Cost isn't measured.** buildcache and vearutop get a whole dedicated
+  server the same size as the client. The S3-based tools need no server, but
+  pay for storage and requests.
+- **One client at a time.** Nothing here shows how a shared server holds up
+  when many CI jobs hit it at once.
+- **Storage differs by tool.** gobuildcache uses S3 Express One Zone, as its
+  docs recommend; platacard and the tarball use S3 Standard.
 
-Before publishing anywhere:
+## How to present the results
 
-- [ ] All three real repos run, `bench/results/*.csv` committed
-- [ ] VM specs (provider, instance type, region, OS image, Go version)
-      recorded in the writeup, not just "a cloud VM"
-- [ ] Root `README.md`'s existing unverified benchmark table replaced (not
-      just appended to) with real numbers plus a link to this directory
-- [ ] Any claim in prose ("Nx faster", "within noise of") checked against
-      the actual stddev in the CSV, not eyeballed from the mean alone
+- **Lead with `next`, not `same`.** Rebuilding an unchanged commit flatters
+  every cache. `next` is what CI mostly does, and the gaps there are much
+  smaller. Never quote a `same` lead without the `next` one beside it.
+- **Show the tarball's restore, build and save times separately.** Its total
+  includes saving a new archive after a `next` build, which is what
+  `actions/cache` does when the key is new, for example one per commit.
+  A key based only on `go.sum` (the `actions/setup-go` default) skips that
+  save on most commits, but then restores an increasingly stale cache.
+- **For `test`, report how many packages came from the cache** (`cached_pkgs`)
+  as well as the time. Go re-runs a cached test if a file it read has a new
+  modification time, and every trial sets new ones, as a CI checkout does.
+  vearutop resets them to stable values first, so it can reuse more results.

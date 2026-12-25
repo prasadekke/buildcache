@@ -1,0 +1,4 @@
+$ go build ./...
+starting at dir /home/ubuntu/work/caddy/seed-local/vearutop
+2026/12/24 16:52:35 preload starting: commit="217a78582465e33498276aff83d9aaeb63a2f88a" changes_id="bench" build_type="" base_commit="217a78582465e33498276aff83d9aaeb63a2f88a" parent_commit="" max_size=1000000
+2026/12/24 16:52:35 preload done: sources=none items=0 bytes=428B uncompressed_bytes=0B duration=4.472234ms queue_wait=421ns prepare_time=212.039µs total_time=212.46µs
