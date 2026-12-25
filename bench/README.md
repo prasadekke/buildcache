@@ -1,10 +1,12 @@
 # buildcache benchmarks
 
 `compare.py` measures `buildcache` against other remote Go build caches on
-real repos. The latest run is [`results/2026-12-24/`](results/2026-12-24/):
-one JSON object per timed build in the `.jsonl` files, the full output of
-every build in `logs/`, and the machine and binary checksums in
-`machine.txt`. The root README has the summary tables.
+real repos. The results are in [`results/2026-12-24/`](results/2026-12-24/)
+(Caddy and Prometheus) and
+[`results/2026-12-25-kubernetes/`](results/2026-12-25-kubernetes/): one JSON
+object per timed build in the `.jsonl` files, the full output of every build
+in `logs/`, and the machine and binary checksums in the `machine.txt` files.
+The root README has the summary tables.
 
 `run.sh`, `summarize.py` and `results/synth-validation.csv` are the earlier
 harness, which only compared `buildcache` with itself.
@@ -32,7 +34,7 @@ cache, new modification times on every tracked file, and the remote cache
 reset to exactly what the seed build left. Tool order rotates between trials.
 Everything is built with `-trimpath`.
 
-## The 2026-12-24 run
+## The December 2026 runs
 
 - Two `m6i.2xlarge` (8 vCPU, 32 GB) in us-east-1, zone `use1-az6`, Ubuntu
   24.04, Go 1.26.5.
@@ -43,10 +45,18 @@ Everything is built with `-trimpath`.
   client sends (`--rtt-ms 40`). buildcache's delayed trials were rerun about
   20 minutes after the other tools', once compression was added. The earlier
   ones, without compression, are in `before-compression/`.
-- **Kubernetes v1.36.4 has no results.** vearutop's optional timestamp step
-  fails on repos with symlinks to directories, and that stopped the harness
-  before any timed build. `compare.py` now records the failure and carries
-  on, but that fix hasn't been tried in a full run.
+- Kubernetes v1.36.4 ran on 2026-12-25 on a new pair of the same machines:
+  `next` with 5 trials, `same` with 3, no `test`. The first attempt, on the
+  24th, stopped before any timed build, because vearutop's timestamp step
+  fails on repos with symlinks to directories. `compare.py` now records that
+  (`"canonicalized": false`) and goes on. vearutop's Kubernetes times include
+  about 8 s for the failed step. The step is optional and only matters for
+  reusing test results, so without it vearutop would take about 205 s for
+  `next` and 90 s for `same`.
+- For Kubernetes, `next` spans an update of the `golang.org/x` modules, which
+  much of the code depends on. "10 commits earlier" was fixed before any
+  results were seen, and wasn't changed afterwards.
+- `go build ./...` isn't how Kubernetes builds its releases.
 
 ## Running it again
 

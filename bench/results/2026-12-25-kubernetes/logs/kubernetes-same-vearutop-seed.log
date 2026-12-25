@@ -1,0 +1,4 @@
+$ go build ./...
+starting at dir /home/ubuntu/work/kubernetes/seed-local/vearutop
+2026/12/25 04:16:00 preload starting: commit="bb826b1d48562f110659e64e8ec444327433db95" changes_id="bench" build_type="" base_commit="bb826b1d48562f110659e64e8ec444327433db95" parent_commit="" max_size=1000000
+2026/12/25 04:16:00 preload done: sources=none items=0 bytes=429B uncompressed_bytes=0B duration=4.594404ms queue_wait=516ns prepare_time=204.792µs total_time=205.308µs

@@ -1,0 +1,90 @@
+=== 01:43:08 kubernetes next
+Note: switching to 'bb826b1d48562f110659e64e8ec444327433db95'.
+
+You are in 'detached HEAD' state. You can look around, make experimental
+changes and commit them, and you can discard any commits you make in this
+state without impacting any branches by switching back to a branch.
+
+If you want to create a new branch to retain commits you create, you may
+do so (now or later) by using -c with the switch command. Example:
+
+  git switch -c <new-branch-name>
+
+Or undo this operation with:
+
+  git switch -
+
+Turn off this advice by setting config variable advice.detachedHead to false
+
+[kubernetes] next: go build ./... (seed 8ba6370120 -> bb826b1d48)
+  seeded gocache: 165.0s exit=0
+  seeded tarball: 164.7s exit=0
+  seeded buildcache: 178.3s exit=0
+  seeded gobuildcache: 186.3s exit=0
+  seeded platacard: 196.6s exit=0
+  seeded vearutop: 209.6s exit=0
+  next #1 none          total=  181.88s go=  181.88s exit=0 failed=0
+  next #1 gocache       total=  160.47s go=  160.47s exit=0 failed=0
+  next #1 tarball       total=  178.08s go=  159.44s exit=0 failed=0
+  next #1 buildcache    total=  170.99s go=  170.99s exit=0 failed=0
+  next #1 gobuildcache  total=  177.47s go=  177.47s exit=0 failed=0
+  next #1 platacard     total=  194.53s go=  194.53s exit=0 failed=0
+  next #1 vearutop      total=  212.98s go=  204.46s exit=0 failed=0
+  next #2 gocache       total=  159.78s go=  159.78s exit=0 failed=0
+  next #2 tarball       total=  178.02s go=  159.40s exit=0 failed=0
+  next #2 buildcache    total=  171.26s go=  171.26s exit=0 failed=0
+  next #2 gobuildcache  total=  177.38s go=  177.38s exit=0 failed=0
+  next #2 platacard     total=  194.44s go=  194.44s exit=0 failed=0
+  next #2 vearutop      total=  213.16s go=  204.75s exit=0 failed=0
+  next #2 none          total=  182.87s go=  182.87s exit=0 failed=0
+  next #3 tarball       total=  178.59s go=  159.74s exit=0 failed=0
+  next #3 buildcache    total=  170.81s go=  170.81s exit=0 failed=0
+  next #3 gobuildcache  total=  177.15s go=  177.15s exit=0 failed=0
+  next #3 platacard     total=  194.12s go=  194.12s exit=0 failed=0
+  next #3 vearutop      total=  212.99s go=  204.54s exit=0 failed=0
+  next #3 none          total=  183.03s go=  183.03s exit=0 failed=0
+  next #3 gocache       total=  160.60s go=  160.60s exit=0 failed=0
+  next #4 buildcache    total=  171.26s go=  171.26s exit=0 failed=0
+  next #4 gobuildcache  total=  177.26s go=  177.26s exit=0 failed=0
+  next #4 platacard     total=  194.57s go=  194.57s exit=0 failed=0
+  next #4 vearutop      total=  213.30s go=  204.81s exit=0 failed=0
+  next #4 none          total=  182.36s go=  182.36s exit=0 failed=0
+  next #4 gocache       total=  159.83s go=  159.83s exit=0 failed=0
+  next #4 tarball       total=  178.31s go=  159.51s exit=0 failed=0
+  next #5 gobuildcache  total=  177.66s go=  177.66s exit=0 failed=0
+  next #5 platacard     total=  194.29s go=  194.29s exit=0 failed=0
+  next #5 vearutop      total=  213.07s go=  204.58s exit=0 failed=0
+  next #5 none          total=  182.50s go=  182.50s exit=0 failed=0
+  next #5 gocache       total=  159.92s go=  159.92s exit=0 failed=0
+  next #5 tarball       total=  178.42s go=  159.65s exit=0 failed=0
+  next #5 buildcache    total=  171.11s go=  171.11s exit=0 failed=0
+=== 03:59:19 kubernetes same
+[kubernetes] same: go build ./... (seed bb826b1d48 -> bb826b1d48)
+  seeded gocache: 164.4s exit=0
+  seeded tarball: 164.0s exit=0
+  seeded buildcache: 177.6s exit=0
+  seeded gobuildcache: 186.0s exit=0
+  seeded platacard: 196.7s exit=0
+  seeded vearutop: 208.9s exit=0
+  same #1 none          total=  182.68s go=  182.68s exit=0 failed=0
+  same #1 gocache       total=   54.44s go=   54.44s exit=0 failed=0
+  same #1 tarball       total=   56.87s go=   49.65s exit=0 failed=0
+  same #1 buildcache    total=   55.31s go=   55.31s exit=0 failed=0
+  same #1 gobuildcache  total=   58.33s go=   58.33s exit=0 failed=0
+  same #1 platacard     total=  100.65s go=  100.65s exit=0 failed=0
+  same #1 vearutop      total=   98.60s go=   90.22s exit=0 failed=0
+  same #2 gocache       total=   53.58s go=   53.58s exit=0 failed=0
+  same #2 tarball       total=   56.79s go=   49.45s exit=0 failed=0
+  same #2 buildcache    total=   55.37s go=   55.37s exit=0 failed=0
+  same #2 gobuildcache  total=   58.52s go=   58.52s exit=0 failed=0
+  same #2 platacard     total=  100.32s go=  100.32s exit=0 failed=0
+  same #2 vearutop      total=   98.68s go=   90.20s exit=0 failed=0
+  same #2 none          total=  182.17s go=  182.17s exit=0 failed=0
+  same #3 tarball       total=   56.89s go=   49.65s exit=0 failed=0
+  same #3 buildcache    total=   55.27s go=   55.27s exit=0 failed=0
+  same #3 gobuildcache  total=   58.27s go=   58.27s exit=0 failed=0
+  same #3 platacard     total=   99.17s go=   99.17s exit=0 failed=0
+  same #3 vearutop      total=   98.57s go=   90.23s exit=0 failed=0
+  same #3 none          total=  182.12s go=  182.12s exit=0 failed=0
+  same #3 gocache       total=   54.35s go=   54.35s exit=0 failed=0
+=== 04:53:57 FULL-DONE

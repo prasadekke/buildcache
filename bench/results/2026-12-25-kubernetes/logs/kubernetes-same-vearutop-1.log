@@ -1,0 +1,4 @@
+$ go build ./...
+starting at dir /home/ubuntu/work/kubernetes/trial-local
+2026/12/25 04:29:31 preload starting: commit="bb826b1d48562f110659e64e8ec444327433db95" changes_id="bench" build_type="" base_commit="bb826b1d48562f110659e64e8ec444327433db95" parent_commit="" max_size=1000000
+2026/12/25 04:29:35 preload done: sources=commit,changes,base items=6476 bytes=468.4MB uncompressed_bytes=2.0GB duration=4.536445442s queue_wait=540ns prepare_time=38.7298ms total_time=38.73034ms
